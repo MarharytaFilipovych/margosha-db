@@ -2,7 +2,7 @@
 
 Nov 15, 2026
 
-**Reviewed:** `openspec/changes/setup-m4-operations/` (proposal, design, specs, tasks), ADR 0012–0018, `M4.md`,
+**Reviewed:** `openspec/changes/archive/2026-11-22-setup-m4-operations/` (proposal, design, specs, tasks), ADR 0012–0018, `M4.md`,
 `cfn/margosha-app.yaml` (dashboard, alarms, boot script), `.github/workflows/pipeline.yml`, `app/node`
 (`RequestMetrics`, `ReplicaMetricsRelay`, `TraceIdFilter`, `LastWriteWins`, `AgentKeyFilter`), `app/mcp-server`,
 `m4/metrics.md`, `m4/lww.md`, `m4/tracing/`, `m4/mcp/`, `m4/checks/`

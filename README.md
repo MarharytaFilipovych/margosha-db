@@ -3,7 +3,7 @@
 A "light" version of a serverless key-value store like DynamoDB.
 
 - **Decisions:** [adr/](adr/)
-- **OpenSpec changes:** M1 [openspec/changes/archive/2026-10-24-setup-m1-infrastructure/](openspec/changes/archive/2026-10-24-setup-m1-infrastructure/), M2 [openspec/changes/archive/2026-10-30-setup-m2-sharding/](openspec/changes/archive/2026-10-30-setup-m2-sharding/), M3 [openspec/changes/archive/2026-11-03-setup-m3-durability/](openspec/changes/archive/2026-11-03-setup-m3-durability/), M4 [openspec/changes/setup-m4-operations/](openspec/changes/setup-m4-operations/)
+- **OpenSpec changes:** M1 [openspec/changes/archive/2026-10-24-setup-m1-infrastructure/](openspec/changes/archive/2026-10-24-setup-m1-infrastructure/), M2 [openspec/changes/archive/2026-10-30-setup-m2-sharding/](openspec/changes/archive/2026-10-30-setup-m2-sharding/), M3 [openspec/changes/archive/2026-11-03-setup-m3-durability/](openspec/changes/archive/2026-11-03-setup-m3-durability/), M4 [openspec/changes/archive/2026-11-22-setup-m4-operations/](openspec/changes/archive/2026-11-22-setup-m4-operations/)
 - **IaC templates (AWS CloudFormation):** [cfn/](cfn/)
 - **Application (Java 21, Maven):** [app/](app/)
 

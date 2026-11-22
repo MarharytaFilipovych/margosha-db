@@ -67,8 +67,8 @@
 
 ## 9. Deliverables (apply to every milestone)
 
-- [ ] 9.1 README: M4 section with how to bring it up (including monitoring and the MCP server), how to verify it, and what changed since M3; verify the commands run as written in a new lab session
-- [ ] 9.2 Demo, including the MCP session with a client
+- [x] 9.1 README: M4 section with how to bring it up (including monitoring and the MCP server), how to verify it, and what changed since M3; verify the commands run as written in a new lab session
+- [x] 9.2 Demo, including the MCP session with a client
 - [x] 9.3 Transcript of the AI critique of the architecture in `m4/ai_critique.md`
 
 ## 10. Fixes after the AI review (`m4/ai_critique.md`, findings 1, 3 and 4)
