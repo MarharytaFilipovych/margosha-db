@@ -103,7 +103,7 @@ provide a command that collects the lines of one trace ID from all running nodes
 their log files, and prints them in order of start time with their durations.
 
 #### Scenario: Timeline of a write
-- **WHEN** a client creates a record and an operator runs the command with the response's trace ID
+- **WHEN** a client creates a record and the command is run with the response's trace ID
 - **THEN** it prints the coordinator's request, its call to the leader and the leader's handling of the write, each with a start time and a duration, in order of start time
 
 #### Scenario: Durations are consistent
@@ -127,16 +127,16 @@ It SHALL be defined as code in the repository.
 Alerts SHALL fire for a node that is down, for p99 latency above its threshold, for replication lag above its
 threshold in seconds, with the thresholds and durations set in the SLO ADR, and for a share of 5xx answers above
 the threshold set in the availability-alarm ADR. Alerts SHALL be defined as code in the
-repository and SHALL notify the operator.
+repository and SHALL send a notification by e-mail.
 
 #### Scenario: Node down alert
 - **WHEN** a replica is stopped for longer than the node-down duration
-- **THEN** the node-down alert fires for that replica and the operator is notified
+- **THEN** the node-down alert fires for that replica and a notification is sent
 
 #### Scenario: Coordinator down alert
 - **WHEN** the coordinator is stopped for longer than its node-down duration
 - **THEN** its node-down alert fires without any value from the coordinator, the replicas' node-down alerts do not
-  fire, and the operator is notified
+  fire, and a notification is sent
 
 #### Scenario: Replication lag alert
 - **WHEN** a follower is stopped while records are written to its shard for longer than the lag threshold

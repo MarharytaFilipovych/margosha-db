@@ -1,0 +1,793 @@
+﻿{
+    "EvaluationResults": [
+        {
+            "EvalActionName": "autoscaling:CreateAutoScalingGroup",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:UpdateAutoScalingGroup",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "AmazonEKSClusterPolicy",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 3,
+                        "Column": 16
+                    },
+                    "EndPosition": {
+                        "Line": 71,
+                        "Column": 4
+                    }
+                },
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:DeleteAutoScalingGroup",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:PutScalingPolicy",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:PutLifecycleHook",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:CompleteLifecycleAction",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:SetInstanceProtection",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "autoscaling:DescribeAutoScalingGroups",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "AmazonEKSClusterPolicy",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 3,
+                        "Column": 16
+                    },
+                    "EndPosition": {
+                        "Line": 71,
+                        "Column": 4
+                    }
+                },
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ec2:RunInstances",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ec2:StartInstances",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ec2:StopInstances",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ec2:TerminateInstances",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ec2:CreateTags",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "AmazonEKSClusterPolicy",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 3,
+                        "Column": 16
+                    },
+                    "EndPosition": {
+                        "Line": 71,
+                        "Column": 4
+                    }
+                },
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ec2:DescribeInstances",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "AmazonEKSClusterPolicy",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 3,
+                        "Column": 16
+                    },
+                    "EndPosition": {
+                        "Line": 71,
+                        "Column": 4
+                    }
+                },
+                {
+                    "SourcePolicyId": "AmazonEKSWorkerNodePolicy",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 3,
+                        "Column": 16
+                    },
+                    "EndPosition": {
+                        "Line": 20,
+                        "Column": 4
+                    }
+                },
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "iam:PassRole",
+            "EvalResourceName": "*",
+            "EvalDecision": "implicitDeny",
+            "MatchedStatements": [],
+            "MissingContextValues": [
+                "ec2:ResourceTag/eks:eni:owner",
+                "iam:AWSServiceName",
+                "ec2:InstanceMarketType",
+                "ec2:PlacementGroupStrategy",
+                "sagemaker:InstanceTypes",
+                "rds:StorageSize",
+                "rds:DatabaseClass",
+                "ec2:VolumeType",
+                "rds:Piops",
+                "ec2:InstanceType",
+                "iam:PassedToService",
+                "aws:RequestedRegion",
+                "ec2:VolumeSize",
+                "ec2:Tenancy",
+                "autoscaling:InstanceType",
+                "rds:DatabaseEngine"
+            ],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "iam:CreateServiceLinkedRole",
+            "EvalResourceName": "*",
+            "EvalDecision": "implicitDeny",
+            "MatchedStatements": [],
+            "MissingContextValues": [
+                "ec2:ResourceTag/eks:eni:owner",
+                "iam:AWSServiceName",
+                "ec2:InstanceMarketType",
+                "ec2:PlacementGroupStrategy",
+                "sagemaker:InstanceTypes",
+                "rds:StorageSize",
+                "rds:DatabaseClass",
+                "ec2:VolumeType",
+                "rds:Piops",
+                "ec2:InstanceType",
+                "iam:PassedToService",
+                "aws:RequestedRegion",
+                "ec2:VolumeSize",
+                "ec2:Tenancy",
+                "autoscaling:InstanceType",
+                "rds:DatabaseEngine"
+            ],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "lambda:CreateFunction",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "lambda:InvokeFunction",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "lambda:AddPermission",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "lambda:DeleteFunction",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "logs:CreateLogGroup",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "logs:PutLogEvents",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "logs:FilterLogEvents",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "events:PutRule",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "events:PutTargets",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ssm:SendCommand",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "ssm:GetCommandInvocation",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 2663
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "cloudwatch:DescribeAlarms",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "cloudwatch:GetMetricData",
+            "EvalResourceName": "*",
+            "EvalDecision": "allowed",
+            "MatchedStatements": [
+                {
+                    "SourcePolicyId": "c235010a5906184l17592828t1w797089401427-VocLabPolicy1-1iHmn5jZsBDH",
+                    "SourcePolicyType": "IAM Policy",
+                    "StartPosition": {
+                        "Line": 1,
+                        "Column": 38
+                    },
+                    "EndPosition": {
+                        "Line": 1,
+                        "Column": 1086
+                    }
+                }
+            ],
+            "MissingContextValues": [],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "bedrock:ListFoundationModels",
+            "EvalResourceName": "*",
+            "EvalDecision": "implicitDeny",
+            "MatchedStatements": [],
+            "MissingContextValues": [
+                "ec2:ResourceTag/eks:eni:owner",
+                "iam:AWSServiceName",
+                "ec2:InstanceMarketType",
+                "ec2:PlacementGroupStrategy",
+                "sagemaker:InstanceTypes",
+                "rds:StorageSize",
+                "rds:DatabaseClass",
+                "ec2:VolumeType",
+                "rds:Piops",
+                "ec2:InstanceType",
+                "iam:PassedToService",
+                "aws:RequestedRegion",
+                "ec2:VolumeSize",
+                "ec2:Tenancy",
+                "autoscaling:InstanceType",
+                "rds:DatabaseEngine"
+            ],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        },
+        {
+            "EvalActionName": "bedrock:InvokeModel",
+            "EvalResourceName": "*",
+            "EvalDecision": "implicitDeny",
+            "MatchedStatements": [],
+            "MissingContextValues": [
+                "ec2:ResourceTag/eks:eni:owner",
+                "iam:AWSServiceName",
+                "ec2:InstanceMarketType",
+                "ec2:PlacementGroupStrategy",
+                "sagemaker:InstanceTypes",
+                "rds:StorageSize",
+                "rds:DatabaseClass",
+                "ec2:VolumeType",
+                "rds:Piops",
+                "ec2:InstanceType",
+                "iam:PassedToService",
+                "aws:RequestedRegion",
+                "ec2:VolumeSize",
+                "ec2:Tenancy",
+                "autoscaling:InstanceType",
+                "rds:DatabaseEngine"
+            ],
+            "OrganizationsDecisionDetail": {
+                "AllowedByOrganizations": true
+            }
+        }
+    ]
+}

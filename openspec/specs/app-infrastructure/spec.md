@@ -27,7 +27,7 @@ All instances SHALL use `LabInstanceProfile`, Amazon Linux 2023, an 8 GiB gp3 ro
 - **THEN** its credit specification is `standard`, its instance profile is `LabInstanceProfile`, and its type matches its role
 
 ### Requirement: Network access between nodes
-Replicas SHALL accept API traffic only from the coordinator's security group and from the other replicas, and SSH only from the coordinator's security group. The coordinator SHALL accept API traffic from inside the VPC and from an operator CIDR given as a parameter, and SSH only from that operator CIDR.
+Replicas SHALL accept API traffic only from the coordinator's security group and from the other replicas, and SSH only from the coordinator's security group. The coordinator SHALL accept API traffic from inside the VPC and from the CIDR given in the `OperatorCidr` parameter, and SSH only from that CIDR.
 
 #### Scenario: Shard not reachable from the client
 - **WHEN** the YCSB client tries to connect to a replica's API port directly
@@ -77,7 +77,7 @@ and deployed by the pipeline, and its configuration SHALL be kept in the reposit
 
 ### Requirement: Monitoring does not widen access to the nodes
 Metrics endpoints SHALL be reachable only by the monitoring collector and from inside the stack, with the
-coordinator's endpoints also reachable from the operator CIDR. Replicas SHALL stay unreachable from outside the VPC.
+coordinator's endpoints also reachable from the `OperatorCidr` CIDR. Replicas SHALL stay unreachable from outside the VPC.
 No secret used by the monitoring stack SHALL be kept in the repository.
 
 #### Scenario: Replica metrics not public

@@ -27,13 +27,16 @@ sent to it directly.
 ### Requirement: Ordered log with versions
 The leader SHALL record every accepted write in its shard's log, in the order it accepts them, with the log structure
 chosen in the log structure ADR. Every write SHALL give the record a version higher than any earlier version of that
-record, assigned as chosen in the ordering guarantees ADR. A DELETE SHALL also be recorded with its own version, so a deleted record can be told apart from one that a
-replica never received. Every log entry SHALL also hold the write's version chosen in the record versioning ADR, and
-followers SHALL keep it unchanged in their own logs.
+record, assigned as chosen in the ordering guarantees ADR.
 
 #### Scenario: Versions follow the order of writes
 - **WHEN** a record is created and then updated
 - **THEN** the update's version is higher than the create's version
+
+### Requirement: Deletes and record versions in the log
+A DELETE SHALL be recorded with its own version, so a deleted record can be told apart from one that a replica never
+received. Every log entry SHALL also hold the write's version chosen in the record versioning ADR, and followers SHALL
+keep it unchanged in their own logs.
 
 #### Scenario: Delete keeps a version
 - **WHEN** a record is deleted
