@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Margosha DB API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     API of the Margosha DB coordinator, and the internal API of its replicas.
     Clients register tables and do CRUD over records (plus EXISTS).
@@ -54,6 +54,10 @@ tags:
   - name: shards
   - name: replication
     description: Internal API between replicas and for checks, which is not called by clients.
+  - name: health
+    description: |
+      Health and build version of a node, on the coordinator and on every replica, on the same port as the API.
+      They are reachable by the same callers as that port. No other management endpoint answers.
 
 paths:
   /tables:
@@ -441,6 +445,54 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /actuator/health:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    get:
+      tags: [health]
+      operationId: health
+      summary: Whether the node can serve requests
+      description: |
+        Only the status, with no details. A follower that started with an empty log is DOWN until it holds the
+        entries its leader had when it started.
+      responses:
+        '200':
+          description: The node can serve requests.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: The node cannot serve requests yet.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /actuator/info:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    get:
+      tags: [health]
+      operationId: buildInfo
+      summary: The build the node runs
+      responses:
+        '200':
+          description: The build version (the commit, or `local` for a build without the pipeline) and its time.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Info'
+
 components:
   parameters:
     TableName:
@@ -731,6 +783,37 @@ components:
           type: string
           description: The unit of a gauge, such as milliseconds or seconds, left out for plain numbers.
       additionalProperties: false
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
+      additionalProperties: false
+
+    Info:
+      type: object
+      required: [build]
+      properties:
+        build:
+          type: object
+          required: [version, time]
+          properties:
+            version:
+              type: string
+              description: The commit the jar was built from (the short hash), or `local`.
+              example: 1a2b3c4
+            time:
+              type: string
+              format: date-time
+            name:
+              type: string
+            group:
+              type: string
+            artifact:
+              type: string
 
     Error:
       type: object

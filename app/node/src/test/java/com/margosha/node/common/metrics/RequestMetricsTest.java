@@ -107,9 +107,8 @@ class RequestMetricsTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/actuator", "/actuator/health", "/actuator/metrics", "/actuator/prometheus",
-			"/actuator/env", "/actuator/info"})
-	void noActuatorEndpointAnswers(String path) throws IOException, InterruptedException {
+	@ValueSource(strings = {"/actuator", "/actuator/metrics", "/actuator/prometheus", "/actuator/env"})
+	void noActuatorEndpointButHealthAndInfoAnswers(String path) throws IOException, InterruptedException {
 		try (HttpClient http = HttpClient.newHttpClient()) {
 
 			// Act

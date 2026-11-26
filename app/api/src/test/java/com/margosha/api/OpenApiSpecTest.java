@@ -1,5 +1,7 @@
 package com.margosha.api;
 
+import static com.margosha.api.util.PathConstants.HEALTH;
+import static com.margosha.api.util.PathConstants.INFO;
 import static com.margosha.api.util.PathConstants.METRICS;
 import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
 import static com.margosha.api.util.PathConstants.REPLICATION_STATUS;
@@ -96,6 +98,18 @@ class OpenApiSpecTest {
 	void replicaRegistrationAndReplicationEndpointsAreDescribed() {
 		// Arrange
 		List<String> paths = List.of(SHARDS, REPLICATION_LOG, REPLICATION_STATUS, METRICS);
+
+		// Act
+		List<String> missing = paths.stream().filter(path -> !SPEC.contains("  " + path + ":")).toList();
+
+		// Assert
+		assertThat(missing).isEmpty();
+	}
+
+	@Test
+	void healthAndInfoEndpointsAreDescribed() {
+		// Arrange
+		List<String> paths = List.of(HEALTH, INFO);
 
 		// Act
 		List<String> missing = paths.stream().filter(path -> !SPEC.contains("  " + path + ":")).toList();

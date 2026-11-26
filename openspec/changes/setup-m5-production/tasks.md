@@ -12,9 +12,9 @@
 
 ## 2. Health and build version (no ADR needed)
 
-- [ ] Add Actuator `health` and `info` on the API port for both roles, with no details, build version and time from Maven build info, the version set to the commit by the pipeline and `local` otherwise. Verify tests that both endpoints answer, that `info` shows the version, and that no other management endpoint answers
-- [ ] Report DOWN on a follower that is still catching up. Verify a test where an empty follower answers 503 and then 200 after it caught up
-- [ ] Document both endpoints in `openapi.yaml`. Verify `OpenApiSpecTest` passes
+- [x] Add Actuator `health` and `info` on the API port for both roles, with no details, build version and time from Maven build info, the version set to the commit by the pipeline and `local` otherwise. Verify tests that both endpoints answer, that `info` shows the version, and that no other management endpoint answers
+- [x] Report DOWN on a follower that is still catching up. Verify a test where an empty follower answers 503 and then 200 after it caught up
+- [x] Document both endpoints in `openapi.yaml`. Verify `OpenApiSpecTest` passes
 
 ## 3. Ring changes and shard removal (after ADR 0025)
 

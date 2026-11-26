@@ -18,6 +18,7 @@ import com.margosha.node.common.config.ReplicationProperties;
 import com.margosha.node.common.metrics.ClusterMetrics;
 import com.margosha.node.common.metrics.ReplicationLagMetrics;
 import com.margosha.node.common.storage.RecordStorage;
+import com.margosha.node.shard.health.FollowerCatchUpHealthIndicator;
 import com.margosha.node.shard.service.CoordinatorRegistrationService;
 import com.margosha.node.common.util.RetryBackoff;
 import com.margosha.node.shard.replication.follower.FollowerRecordStorage;
@@ -92,6 +93,12 @@ public class ShardConfig {
 		return new FollowerReplicator(storage, leader, identity.shardId(), identity.replicaId(),
 				replication.fetchMaxEntries(),
 				new RetryBackoff(replication.retryInterval(), replication.retryMaxInterval()));
+	}
+
+	@Bean
+	@ConditionalOnProperty(name = "margosha.replica.role", havingValue = "follower")
+	public FollowerCatchUpHealthIndicator followerCatchUpHealthIndicator(FollowerReplicator replicator) {
+		return new FollowerCatchUpHealthIndicator(replicator);
 	}
 
 	@Bean

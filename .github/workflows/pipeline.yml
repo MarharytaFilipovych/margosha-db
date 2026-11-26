@@ -38,7 +38,7 @@ jobs:
           cache: maven
 
       - name: Build and run the tests
-        run: ./mvnw --batch-mode verify
+        run: ./mvnw --batch-mode verify "-Dmargosha.build.version=${GITHUB_SHA::7}"
 
       - name: Keep the jars for the deploy job
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -334,7 +334,7 @@ jobs:
           echo "coordinator: all ${#replicas[@]} replicas registered (${replicas[*]})"
           echo "- all ${#nodes[@]} nodes started version \`$VERSION\` (${nodes[*]}); replicas ${replicas[*]} registered with the coordinator" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Turn the alarm e-mails on again
+      - name: Turn the alarm emails on again
         if: ${{ always() && env.ALARMS_MUTED == 'true' }}
         run: |
           sleep 120
