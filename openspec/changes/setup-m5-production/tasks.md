@@ -18,10 +18,10 @@
 
 ## 3. Ring changes and shard removal (after ADR 0025)
 
-- [ ] Add `removeShard` to `HashRing` and a way to list the ranges that change owner between two rings. Verify ring tests that adding a second shard moves only keys to it (40% to 60%) and removing it moves only its keys back
-- [ ] Standby shards (ADR 0023): a shard listed in the coordinator's settings registers but joins the ring only through a new "add shard" endpoint, refused when its leader has not registered. Verify `ShardRegistryService` tests for a standby shard registering, being added, and an add without a leader
-- [ ] Coordinator endpoint to remove a shard, refused for the last shard, with removed shard IDs saved in the data folder so they do not join again. Verify `ShardRegistryService` tests for removal, the last shard, and a removed shard registering again
-- [ ] Expected replicas (ADR 0019) follow the shards in the ring instead of a fixed list. Verify a test that a removed shard's replicas are no longer reported as down and an added shard's are
+- [x] Add `removeShard` to `HashRing` and a way to list the ranges that change owner between two rings. Verify ring tests that adding a second shard moves only keys to it (40% to 60%) and removing it moves only its keys back
+- [x] Extra shards (ADR 0023): a shard listed in the coordinator's settings registers but joins the ring only through a new "add shard" endpoint, refused when its leader has not registered. Verify `ShardRegistryService` tests for an extra shard registering, being added, and an add without a leader
+- [x] Coordinator endpoint to remove a shard, refused for the last shard, with removed shard IDs saved in the data folder so they do not join again. Verify `ShardRegistryService` tests for removal, the last shard, and a removed shard registering again
+- [x] Expected replicas (ADR 0019) follow the shards in the ring instead of a fixed list. Verify a test that a removed shard's replicas are no longer reported as down and an added shard's are
 - [ ] Update `M2.md`'s routing notes where they say ring changes do not move data. Verify no document still states it
 
 ## 4. Data migration (after ADR 0025 and group 3)
@@ -42,7 +42,7 @@
 - [ ] Check that the coordinator sends p99 per operation and a request count for the 600-requests guard of ADR 0024, and add what is missing. Verify a test that both are recorded each minute
 - [ ] The scaling Lambda from ADR 0023 (starts and stops `shard-b`'s nodes, adds and removes `shard-b` through SSM, one action at a time, the cooldown time and the pause flag in SSM parameters). Verify tests of the decision part with fake EC2, SSM and alarm clients: scale up on a long high p99, not on a short spike, not at the maximum, not during a migration, cooldown or deploy, scale down after 15 quiet minutes, not at the minimum, not while a node-down alarm fires, stop the nodes only after the move is done
 - [ ] Every action recorded as a log line with a trace ID and as metrics (active shards, active nodes). Verify a test that an action writes the line and changes the metrics
-- [ ] Scaling resources in `cfn/margosha-app.yaml` (the two scaling alarms with the ADR 0024 values and the request guard by metric math, the scaling Lambda with its SNS topic and one-minute schedule, `shard-b`'s 3 nodes as a standby shard) and in the pipeline. Verify `cfn-lint` passes and a change-set preview shows no `Replacement: True` or `Conditional` for the existing nodes
+- [ ] Scaling resources in `cfn/margosha-app.yaml` (the two scaling alarms with the ADR 0024 values and the request guard by metric math, the scaling Lambda with its SNS topic and one-minute schedule, `shard-b`'s 3 nodes as an extra shard, and `margosha.shard.extra=shard-b` in the coordinator's settings) and in the pipeline. Verify `cfn-lint` passes and a change-set preview shows no `Replacement: True` or `Conditional` for the existing nodes
 - [ ] Write `m5/autoscaling.md`: the rule, the numbers and their reasons, how nodes join and leave, the instance count in every state. Verify the numbers match ADRs 0024 and 0022
 
 ## 6. Monitoring for scaling (after groups 4 and 5)

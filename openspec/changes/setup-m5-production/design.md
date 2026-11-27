@@ -166,8 +166,9 @@ These implement what the ADRs decide. The alternatives are in the ADRs.
 
 ### 1. Ring changes
 `HashRing` gets `removeShard` and a way to list the key ranges that change owner between two rings. The coordinator
-keeps a current ring and, while a migration runs, the previous one. A removed shard's ID is saved in the
-coordinator's data folder, so a registration from its still-running replicas does not add it back. The expected
+keeps a current ring and, while a migration runs, the previous one. The shards in the ring and the removed shard IDs
+are saved in `ring.properties` in the coordinator's data folder. So an added extra shard is still in the ring after
+a coordinator restart, and a registration from a removed shard's still-running replicas does not add it back. The expected
 replicas of ADR 0019 follow the shards in the ring instead of a fixed list.
 
 ### 2. Migration job
@@ -213,7 +214,7 @@ How the Lambda works:
   and does at most one step. It keeps no state of its own, and logs every step to its CloudWatch log.
 - It reaches the coordinator through SSM Run Command (a few seconds per call), asks it for the shard and migration
   status, and tells it to add or remove `shard-b`.
-- After a fresh deploy CloudFormation starts all nodes. `shard-b` is a standby shard, so it is not in the ring, and
+- After a fresh deploy CloudFormation starts all nodes. `shard-b` is an extra shard, so it is not in the ring, and
   the Lambda stops its idle nodes on its next run.
 
 Scale up: the scale-up alarm fires, `shard-b` is not in the ring, and no action or cooldown is running. The Lambda

@@ -1,5 +1,6 @@
 package com.margosha.node.coordinator.controller;
 
+import static com.margosha.node.data.InProcessNode.registeringWith;
 import static com.margosha.node.data.TestData.SHARD_A;
 import static com.margosha.node.data.TestData.SHARD_B;
 import static com.margosha.node.data.TestData.USERS;
@@ -106,7 +107,7 @@ class ReplicaMetricsRelayTest {
 	}
 
 	@Test
-	void afterTheCoordinatorRestartsReplicasEarlierRequestsAreNotCountedAgain() {
+	void afterCoordinatorRestartsReplicasEarlierRequestsAreNotCountedAgain() {
 		// Arrange
 		int port = freePort();
 		Path coordinatorDir = testDataDir("coordinator");
@@ -140,11 +141,10 @@ class ReplicaMetricsRelayTest {
 			FakeCloudWatch cloudWatch = coordinator.bean(FakeCloudWatch.class);
 
 			// Act
-			try (InProcessReplicaSet shardA = InProcessReplicaSet.start(SHARD_A, coordinator.address())) {
+			try (InProcessNode leader = leaderOfShardA(coordinator)) {
 
 				// Assert
-				awaitAllRead(cloudWatch, shardA);
-				await().atMost(WAIT).untilAsserted(() -> Stream.of(1, 2, 3).map(number -> SHARD_B + "-" + number)
+				await().atMost(WAIT).untilAsserted(() -> Stream.of(2, 3).map(number -> SHARD_A + "-" + number)
 						.forEach(id -> assertThat(cloudWatch.last(UP, "replica", id)).as("%s is down", id)
 								.contains(0.0)));
 			}
@@ -159,14 +159,78 @@ class ReplicaMetricsRelayTest {
 			FakeCloudWatch cloudWatch = coordinator.bean(FakeCloudWatch.class);
 
 			// Act
-			try (InProcessReplicaSet shardA = InProcessReplicaSet.start(SHARD_A, coordinator.address())) {
-				awaitAllRead(cloudWatch, shardA);
+			try (InProcessNode leader = leaderOfShardA(coordinator)) {
+				await().atMost(WAIT).until(() -> cloudWatch.last(UP, "replica", leader.replicaId()).orElse(0.0) == 1.0);
 
 				// Assert
 				await().during(Duration.ofSeconds(2)).atMost(WAIT)
-						.untilAsserted(() -> assertThat(cloudWatch.last(UP, "replica", SHARD_B + "-1")).isEmpty());
+						.untilAsserted(() -> assertThat(cloudWatch.last(UP, "replica", SHARD_A + "-2")).isEmpty());
 			}
 		}
+	}
+
+	@Test
+	void replicasOfExtraShardAreNotReported() {
+		// Arrange
+		try (InProcessNode coordinator = startCoordinator(0, testDataDir("coordinator"),
+				"--margosha.shard.extra=" + SHARD_B, "--margosha.metrics.expected-replica-grace=1s");
+				InProcessReplicaSet shardA = InProcessReplicaSet.start(SHARD_A, coordinator.address())) {
+			FakeCloudWatch cloudWatch = coordinator.bean(FakeCloudWatch.class);
+			awaitAllRead(cloudWatch, shardA);
+
+			// Act
+			try (InProcessReplicaSet shardB = InProcessReplicaSet.start(SHARD_B, coordinator.address())) {
+				shardB.replicas().forEach(replica -> awaitRegistered(coordinator, replica));
+
+				// Assert
+				await().during(Duration.ofSeconds(2)).atMost(WAIT).untilAsserted(() -> shardB.replicas()
+						.forEach(replica -> assertThat(cloudWatch.last(UP, "replica", replica.replicaId())).isEmpty()));
+			}
+		}
+	}
+
+	@Test
+	void replicasOfAddedExtraShardAreReported() {
+		// Arrange
+		try (InProcessNode coordinator = startCoordinator(0, testDataDir("coordinator"),
+				"--margosha.shard.extra=" + SHARD_B);
+				InProcessReplicaSet shardA = InProcessReplicaSet.start(SHARD_A, coordinator.address());
+				InProcessReplicaSet shardB = InProcessReplicaSet.start(SHARD_B, coordinator.address())) {
+			FakeCloudWatch cloudWatch = coordinator.bean(FakeCloudWatch.class);
+			shardB.replicas().forEach(replica -> awaitRegistered(coordinator, replica));
+
+			// Act
+			coordinator.client().addShardToRing(SHARD_B);
+
+			// Assert
+			awaitAllRead(cloudWatch, shardA, shardB);
+		}
+	}
+
+	@Test
+	void replicasOfRemovedShardAreNotReportedAsDownWhenTheyStop() {
+		// Arrange
+		try (InProcessNode coordinator = startCoordinator(0, testDataDir("coordinator"),
+				"--margosha.metrics.expected-replica-grace=1s");
+				InProcessReplicaSet shardA = InProcessReplicaSet.start(SHARD_A, coordinator.address());
+				InProcessReplicaSet shardB = InProcessReplicaSet.start(SHARD_B, coordinator.address())) {
+			FakeCloudWatch cloudWatch = coordinator.bean(FakeCloudWatch.class);
+			awaitAllRead(cloudWatch, shardA, shardB);
+			List<String> shardBReplicas = shardB.replicas().stream().map(InProcessNode::replicaId).toList();
+			coordinator.client().removeShardFromRing(SHARD_B);
+
+			// Act
+			shardB.close();
+
+			// Assert
+			await().during(Duration.ofSeconds(3)).atMost(WAIT).untilAsserted(() -> shardBReplicas
+					.forEach(id -> assertThat(cloudWatch.last(UP, "replica", id).orElse(1.0))
+							.as("%s is not down", id).isEqualTo(1.0)));
+		}
+	}
+
+	private static InProcessNode leaderOfShardA(InProcessNode coordinator) {
+		return InProcessNode.leader(SHARD_A, testDataDir(SHARD_A + "-1"), registeringWith(coordinator.address()));
 	}
 
 	private static InProcessNode startCoordinator(int port, Path dataDir, String... extraArgs) {

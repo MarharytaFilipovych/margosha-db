@@ -9,8 +9,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "margosha")
 public record CoordinatorSettings(Shard shard, Metrics metrics) {
 
-	public record Shard(Duration timeout, Duration readHedgeDelay, Duration skipAfterFailure) { }
+	public record Shard(Duration timeout, Duration readHedgeDelay, Duration skipAfterFailure,
+			@DefaultValue List<String> extra) { }
 
-	public record Metrics(Duration relayInterval, @DefaultValue List<String> expectedShards,
-			Duration expectedReplicaGrace) { }
+	public record Metrics(Duration relayInterval, Duration expectedReplicaGrace) { }
 }

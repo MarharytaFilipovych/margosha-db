@@ -9,8 +9,8 @@ import com.margosha.node.common.storage.InMemoryRecordStorage;
 import com.margosha.node.common.storage.RecordStorage;
 import com.margosha.node.coordinator.replica.QuorumReader;
 import com.margosha.node.coordinator.service.RecordService;
-import com.margosha.node.coordinator.metrics.ExpectedReplica;
 import com.margosha.node.coordinator.metrics.ReplicaMetricsRelay;
+import com.margosha.node.coordinator.ring.RingMembership;
 import com.margosha.node.coordinator.service.ShardRegistryService;
 import com.margosha.node.coordinator.service.TableRegistryService;
 import com.margosha.node.coordinator.replica.RemoteReplica;
@@ -30,6 +30,7 @@ import org.springframework.context.annotation.Profile;
 public class CoordinatorConfig {
 
 	public static final String TABLES_FILE = "tables.log";
+	public static final String RING_FILE = "ring.properties";
 
 	@Bean(destroyMethod = "close")
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SINGLE")
@@ -52,10 +53,11 @@ public class CoordinatorConfig {
 	@Bean
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
 	public ShardRegistryService shardRegistryService(CoordinatorSettings settings, ReplicationProperties replication,
-			MeterRegistry meterRegistry) {
+			MeterRegistry meterRegistry, @Value("${margosha.data-dir}") String dataDir) {
 		Duration timeout = settings.shard().timeout();
+		RingMembership membership = RingMembership.durable(Path.of(dataDir, RING_FILE), settings.shard().extra());
 		return new ShardRegistryService(RingSettings.load().newRing(), replica -> RemoteReplica.connect(replica, timeout),
-				settings.shard().skipAfterFailure(), replication.factor(), meterRegistry);
+				settings.shard().skipAfterFailure(), replication.factor(), meterRegistry, membership);
 	}
 
 	@Bean(destroyMethod = "close")
@@ -77,7 +79,7 @@ public class CoordinatorConfig {
 			MeterRegistry meterRegistry, CoordinatorSettings settings, ReplicationProperties replication) {
 		CoordinatorSettings.Metrics metrics = settings.metrics();
 		return new ReplicaMetricsRelay(shardRegistryService, meterRegistry, metrics.relayInterval(),
-				ExpectedReplica.of(metrics.expectedShards(), replication.factor()), metrics.expectedReplicaGrace());
+				metrics.expectedReplicaGrace());
 	}
 
 	@Bean

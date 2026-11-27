@@ -30,7 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Replicas have no internet, so the coordinator reads their metrics and sends them on with its own. Each
  * replica value becomes a meter here with the replica's tags (role, shard, replica), and {@code margosha.replica.up}
- * says whether the last read worked.
+ * says whether the last read worked. Only the replicas of shards in the ring are read and expected. A replica of a
+ * shard outside the ring (an extra shard not added yet, or a removed shard) has no value, so it is never reported as down.
  */
 @Slf4j
 public class ReplicaMetricsRelay implements AutoCloseable {
@@ -49,37 +50,48 @@ public class ReplicaMetricsRelay implements AutoCloseable {
 	private final long graceEndsAt;
 
 	public ReplicaMetricsRelay(@NonNull ShardRegistryService shardRegistryService, @NonNull MeterRegistry registry,
-							   @NonNull Duration interval, @NonNull List<ExpectedReplica> expected,
-							   @NonNull Duration grace) {
+							   @NonNull Duration interval, @NonNull Duration grace) {
 		this.shardRegistryService = shardRegistryService;
 		this.registry = registry;
 		this.graceEndsAt = System.nanoTime() + grace.toNanos();
-		expected.forEach(replica -> up.computeIfAbsent(replica.replicaId(),
-				id -> registerUp(replica.shardId(), replica.replicaId(), replica.role())));
+		expectRingReplicas(shardRegistryService.shards());
 		this.scheduler = Executors.newSingleThreadScheduledExecutor(
 				Thread.ofPlatform().name("metrics-relay").daemon().factory());
 		scheduler.scheduleWithFixedDelay(this::readAll, interval.toMillis(), interval.toMillis(), TimeUnit.MILLISECONDS);
 	}
 
 	/**
-	 * Reads every registered replica once. A replica that doesn't answer is marked down, and so is an expected replica
-	 * that still hasn't registered once the grace time is over.
+	 * Reads every registered replica of a shard in the ring once. A replica that doesn't answer is marked down, and so
+	 * is an expected replica that still hasn't registered once the grace time is over. The replicas of shards outside
+	 * the ring get no value.
 	 */
 	public void readAll() {
+		Set<String> ring = shardRegistryService.shards();
+		expectRingReplicas(ring);
 		for (ReplicaClient replica : shardRegistryService.replicas()) {
+			if (!ring.contains(replica.registration().shardId())) {
+				continue;
+			}
 			try {
 				read(replica);
 			} catch (RuntimeException e) {
 				log.warn("Could not relay the metrics of replica {}", replica.registration().replicaId(), e);
 			}
 		}
-		if (System.nanoTime() - graceEndsAt >= 0) {
-			up.forEach((replicaId, value) -> {
-				if (value.downIfUnknown()) {
-					log.warn("Replica {} has not registered since the coordinator started", replicaId);
-				}
-			});
-		}
+		up.forEach((replicaId, value) -> {
+			if (!ring.contains(value.shardId())) {
+				value.unknown();
+				values.getOrDefault(replicaId, Map.of()).values().forEach(ReplicaValue::noValue);
+			} else if (System.nanoTime() - graceEndsAt >= 0 && value.downIfUnknown()) {
+				log.warn("Replica {} has not registered since the coordinator started", replicaId);
+			}
+		});
+	}
+
+	private void expectRingReplicas(Set<String> ring) {
+		ExpectedReplica.of(List.copyOf(ring), shardRegistryService.replicationFactor())
+				.forEach(replica -> up.computeIfAbsent(replica.replicaId(),
+						id -> registerUp(replica.shardId(), replica.replicaId(), replica.role())));
 	}
 
 	private void read(ReplicaClient replica) {
@@ -119,7 +131,7 @@ public class ReplicaMetricsRelay implements AutoCloseable {
 	}
 
 	private UpValue registerUp(String shardId, String replicaId, ReplicaRole role) {
-		UpValue value = new UpValue();
+		UpValue value = new UpValue(shardId);
 		Gauge.builder(ClusterMetrics.UP, value, UpValue::get)
 				.description("1 when the coordinator could read the replica's metrics, 0 when it could not")
 				.tag("role", role.argument())
@@ -153,10 +165,23 @@ public class ReplicaMetricsRelay implements AutoCloseable {
 
 	private static final class UpValue {
 
+		private final String shardId;
 		private volatile double value = Double.NaN;
+
+		private UpValue(String shardId) {
+			this.shardId = shardId;
+		}
+
+		String shardId() {
+			return shardId;
+		}
 
 		double get() {
 			return value;
+		}
+
+		void unknown() {
+			value = Double.NaN;
 		}
 
 		synchronized double set(double newValue) {

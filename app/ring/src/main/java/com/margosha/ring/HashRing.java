@@ -1,6 +1,8 @@
 package com.margosha.ring;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Objects;
@@ -28,22 +30,26 @@ public final class HashRing {
     }
 
     public synchronized boolean addShard(String shardId) {
-        if (!hasText(shardId)) {
-            throw new IllegalArgumentException("shardId must be set");
-        }
-        Snapshot current = snapshot;
-        if (current.shards().contains(shardId)) {
+        checkShardId(shardId);
+        Set<String> current = snapshot.shards();
+        if (current.contains(shardId)) {
             return false;
         }
-        TreeMap<Long, String> positions = new TreeMap<>(current.positions());
-        for (int i = 0; i < virtualNodes; i++) {
-            // On a (very unlikely) collision the smaller shard ID wins, so the result does not depend on add order.
-            positions.merge(hashFunction.hash(shardId + "#" + i), shardId,
-                    (a, b) -> a.compareTo(b) <= 0 ? a : b);
-        }
-        TreeSet<String> shards = new TreeSet<>(current.shards());
+        TreeSet<String> shards = new TreeSet<>(current);
         shards.add(shardId);
-        snapshot = new Snapshot(Collections.unmodifiableNavigableMap(positions), Collections.unmodifiableSet(shards));
+        snapshot = build(shards);
+        return true;
+    }
+
+    public synchronized boolean removeShard(String shardId) {
+        checkShardId(shardId);
+        Set<String> current = snapshot.shards();
+        if (!current.contains(shardId)) {
+            return false;
+        }
+        TreeSet<String> shards = new TreeSet<>(current);
+        shards.remove(shardId);
+        snapshot = build(shards);
         return true;
     }
 
@@ -53,11 +59,12 @@ public final class HashRing {
         if (positions.isEmpty()) {
             return Optional.empty();
         }
-        Map.Entry<Long, String> owner = positions.higherEntry(hashFunction.hash(routingKey));
-        if (owner == null) {
-            owner = positions.firstEntry();
-        }
-        return Optional.of(owner.getValue());
+        return Optional.of(ownerOf(positions, hashFunction.hash(routingKey)));
+    }
+
+    public long hash(String routingKey) {
+        Objects.requireNonNull(routingKey, "routingKey");
+        return hashFunction.hash(routingKey);
     }
 
     public Set<String> shards() {
@@ -70,5 +77,58 @@ public final class HashRing {
 
     public int virtualNodes() {
         return virtualNodes;
+    }
+
+    public static List<MovedRange> movedRanges(HashRing before, HashRing after) {
+        NavigableMap<Long, String> from = before.snapshot.positions();
+        NavigableMap<Long, String> to = after.snapshot.positions();
+        if (from.isEmpty() || to.isEmpty()) {
+            return List.of();
+        }
+        TreeSet<Long> boundaries = new TreeSet<>(from.keySet());
+        boundaries.addAll(to.keySet());
+        List<Long> points = new ArrayList<>(boundaries);
+        List<MovedRange> moved = new ArrayList<>();
+        for (int i = 0; i < points.size(); i++) {
+            long start = points.get(i);
+            long end = points.get((i + 1) % points.size());
+            String oldOwner = ownerOf(from, start);
+            String newOwner = ownerOf(to, start);
+            if (oldOwner.equals(newOwner)) {
+                continue;
+            }
+            MovedRange last = moved.isEmpty() ? null : moved.getLast();
+            if (last != null && last.end() == start && last.fromShard().equals(oldOwner)
+                    && last.toShard().equals(newOwner)) {
+                moved.set(moved.size() - 1, new MovedRange(last.start(), end, oldOwner, newOwner));
+            } else {
+                moved.add(new MovedRange(start, end, oldOwner, newOwner));
+            }
+        }
+        return List.copyOf(moved);
+    }
+
+    private static String ownerOf(NavigableMap<Long, String> positions, long hash) {
+        Map.Entry<Long, String> owner = positions.higherEntry(hash);
+        return (owner != null ? owner : positions.firstEntry()).getValue();
+    }
+
+    private Snapshot build(Set<String> shards) {
+        TreeMap<Long, String> positions = new TreeMap<>();
+        for (String shardId : shards) {
+            for (int i = 0; i < virtualNodes; i++) {
+                // On a (very unlikely) collision the smaller shard ID wins, so the result does not depend on add order.
+                positions.merge(hashFunction.hash(shardId + "#" + i), shardId,
+                        (a, b) -> a.compareTo(b) <= 0 ? a : b);
+            }
+        }
+        return new Snapshot(Collections.unmodifiableNavigableMap(positions),
+                Collections.unmodifiableSet(new TreeSet<>(shards)));
+    }
+
+    private static void checkShardId(String shardId) {
+        if (!hasText(shardId)) {
+            throw new IllegalArgumentException("shardId must be set");
+        }
     }
 }

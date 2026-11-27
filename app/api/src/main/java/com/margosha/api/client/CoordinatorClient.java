@@ -4,6 +4,7 @@ import static com.margosha.api.util.ApiCallsUtil.uri;
 import static com.margosha.api.util.PathConstants.EXISTS;
 import static com.margosha.api.util.PathConstants.RECORD;
 import static com.margosha.api.util.PathConstants.RECORDS;
+import static com.margosha.api.util.PathConstants.RING_SHARD;
 import static com.margosha.api.util.PathConstants.SHARDS;
 import static com.margosha.api.util.PathConstants.TABLES;
 
@@ -52,5 +53,13 @@ public class CoordinatorClient {
 
     public ShardRegistration registerShard(ShardRegistration registration) {
         return calls.call(HttpMethod.POST, uri(SHARDS), registration, ShardRegistration.class);
+    }
+
+    public void addShardToRing(String shardId) {
+        calls.call(HttpMethod.PUT, uri(RING_SHARD, shardId), null, Void.class);
+    }
+
+    public void removeShardFromRing(String shardId) {
+        calls.call(HttpMethod.DELETE, uri(RING_SHARD, shardId), null, Void.class);
     }
 }

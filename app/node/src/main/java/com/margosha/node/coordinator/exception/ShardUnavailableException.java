@@ -18,6 +18,10 @@ public class ShardUnavailableException extends NodeException {
 		return new ShardUnavailableException("Replica " + replicaId + " of shard " + shardId + " did not answer");
 	}
 
+	public static ShardUnavailableException noReplicas(String shardId) {
+		return new ShardUnavailableException("Shard " + shardId + " has no registered replicas");
+	}
+
 	public static ShardUnavailableException noLeader(String shardId) {
 		return new ShardUnavailableException("Shard " + shardId + " has no registered leader");
 	}

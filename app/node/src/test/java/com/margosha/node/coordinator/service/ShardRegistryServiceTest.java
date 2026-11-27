@@ -9,6 +9,7 @@ import static com.margosha.node.data.TestData.userKeys;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +25,13 @@ import com.margosha.node.common.exception.ValidationException;
 import com.margosha.node.coordinator.exception.ShardUnavailableException;
 import com.margosha.node.coordinator.replica.ReplicaClient;
 import com.margosha.node.coordinator.replica.ReplicaSet;
+import com.margosha.node.coordinator.ring.RingMembership;
 import com.margosha.node.data.FakeReplica;
+import com.margosha.node.data.TestData;
 import com.margosha.ring.RingSettings;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ShardRegistryServiceTest {
 
@@ -34,6 +39,9 @@ class ShardRegistryServiceTest {
 	private static final ShardRegistration FOLLOWER_A_2 = follower(SHARD_A, SHARD_A + "-2", 8082);
 	private static final ShardRegistration FOLLOWER_A_3 = follower(SHARD_A, SHARD_A + "-3", 8083);
 	private static final ShardRegistration LEADER_B = shard(SHARD_B, 9091);
+
+	@TempDir
+	Path dataDir;
 
 	private final List<ShardRegistration> connected = new ArrayList<>();
 	private final ShardRegistryService registry = new ShardRegistryService(RingSettings.load().newRing(), replica -> {
@@ -246,6 +254,141 @@ class ShardRegistryServiceTest {
 	}
 
 	@Test
+	void extraShardRegistersButStaysOutOfRing() {
+		// Arrange
+		ShardRegistryService withExtraShard = withExtraShard();
+		withExtraShard.register(LEADER_A);
+
+		// Act
+		withExtraShard.register(LEADER_B);
+
+		// Assert
+		assertThat(withExtraShard.shards()).containsExactly(SHARD_A);
+		assertThat(withExtraShard.replicaCount(SHARD_B, ReplicaRole.LEADER)).isEqualTo(1);
+		assertThat(userKeys(100)).allSatisfy(key -> assertThat(withExtraShard.shardIdFor(key)).isEqualTo(SHARD_A));
+	}
+
+	@Test
+	void addedExtraShardJoinsRing() {
+		// Arrange
+		ShardRegistryService withExtraShard = withExtraShard();
+		withExtraShard.register(LEADER_A);
+		withExtraShard.register(LEADER_B);
+
+		// Act
+		withExtraShard.addShard(SHARD_B);
+
+		// Assert
+		assertThat(withExtraShard.shards()).containsExactly(SHARD_A, SHARD_B);
+		assertThat(userKeys(100).stream().map(withExtraShard::shardIdFor)).contains(SHARD_B);
+	}
+
+	@Test
+	void addingShardWithoutRegisteredLeaderIsRefused() {
+		// Arrange
+		ShardRegistryService withExtraShard = withExtraShard();
+		withExtraShard.register(LEADER_A);
+		withExtraShard.register(follower(SHARD_B, SHARD_B + "-2", 9092));
+
+		// Act
+		Throwable thrown = catchThrowable(() -> withExtraShard.addShard(SHARD_B));
+
+		// Assert
+		assertThat(thrown).isInstanceOf(ValidationException.class)
+				.hasMessage("Shard shard-b has no registered leader, so it cannot be added to the ring");
+		assertThat(withExtraShard.shards()).containsExactly(SHARD_A);
+	}
+
+	@Test
+	void addingShardThatIsAlreadyInRingChangesNothing() {
+		// Arrange
+		registry.register(LEADER_A);
+		registry.register(LEADER_B);
+
+		// Act
+		registry.addShard(SHARD_B);
+
+		// Assert
+		assertThat(registry.shards()).containsExactly(SHARD_A, SHARD_B);
+		assertThat(connected).containsExactly(LEADER_A, LEADER_B);
+	}
+
+	@Test
+	void removedShardLeavesRingAndItsReplicasAreForgotten() {
+		// Arrange
+		registry.register(LEADER_A);
+		registry.register(LEADER_B);
+
+		// Act
+		registry.removeShard(SHARD_B);
+
+		// Assert
+		assertThat(registry.shards()).containsExactly(SHARD_A);
+		assertThat(registry.replicaSet(SHARD_B)).isEmpty();
+		assertThat(userKeys(100)).allSatisfy(key -> assertThat(registry.shardIdFor(key)).isEqualTo(SHARD_A));
+	}
+
+	@Test
+	void removingLastShardIsRefused() {
+		// Arrange
+		registry.register(LEADER_A);
+
+		// Act
+		Throwable thrown = catchThrowable(() -> registry.removeShard(SHARD_A));
+
+		// Assert
+		assertThat(thrown).isInstanceOf(ValidationException.class)
+				.hasMessage("Shard shard-a is the last shard in the ring, so it cannot be removed");
+		assertThat(registry.shards()).containsExactly(SHARD_A);
+		assertThat(registry.replicaSetFor(USER_42).leader().registration()).isEqualTo(LEADER_A);
+	}
+
+	@Test
+	void removedShardRegisteringAgainDoesNotJoinRing() {
+		// Arrange
+		registry.register(LEADER_A);
+		registry.register(LEADER_B);
+		registry.removeShard(SHARD_B);
+
+		// Act
+		registry.register(LEADER_B);
+
+		// Assert
+		assertThat(registry.shards()).containsExactly(SHARD_A);
+		assertThat(registry.replicaCount(SHARD_B, ReplicaRole.LEADER)).isEqualTo(1);
+	}
+
+	@Test
+	void removedShardJoinsAgainWhenItIsAdded() {
+		// Arrange
+		registry.register(LEADER_A);
+		registry.register(LEADER_B);
+		registry.removeShard(SHARD_B);
+		registry.register(LEADER_B);
+
+		// Act
+		registry.addShard(SHARD_B);
+
+		// Assert
+		assertThat(registry.shards()).containsExactly(SHARD_A, SHARD_B);
+	}
+
+	@Test
+	void shardInRingWithoutRegisteredReplicasIsShardUnavailable() {
+		// Arrange
+		ShardRegistryService restarted = new ShardRegistryService(RingSettings.load().newRing(), FakeReplica::new,
+				ReplicaSet.DEFAULT_SKIP_AFTER_FAILURE, 3, new SimpleMeterRegistry(), savedRing());
+
+		// Act
+		Throwable thrown = catchThrowable(() -> restarted.replicaSetFor(USER_42));
+
+		// Assert
+		assertThat(restarted.shards()).containsExactly(SHARD_A);
+		assertThat(thrown).isInstanceOf(ShardUnavailableException.class)
+				.hasMessage("Shard shard-a has no registered replicas");
+	}
+
+	@Test
 	void noRegisteredShardIsShardUnavailable() {
 		// Arrange
 		ShardRegistryService empty = registry;
@@ -263,5 +406,17 @@ class ShardRegistryServiceTest {
 
 	private static List<ShardRegistration> registrations(List<ReplicaClient> replicas) {
 		return replicas.stream().map(ReplicaClient::registration).toList();
+	}
+
+	private static ShardRegistryService withExtraShard() {
+		return new ShardRegistryService(RingSettings.load().newRing(), FakeReplica::new,
+				ReplicaSet.DEFAULT_SKIP_AFTER_FAILURE, 3, new SimpleMeterRegistry(), RingMembership.inMemory(Set.of(new String[]{TestData.SHARD_B})));
+	}
+
+	private RingMembership savedRing() {
+		Path ringFile = dataDir.resolve("ring.properties");
+		RingMembership membership = RingMembership.durable(ringFile, Set.of());
+		Stream.of(new String[]{TestData.SHARD_A}).forEach(membership::joined);
+		return RingMembership.durable(ringFile, Set.of());
 	}
 }

@@ -8,7 +8,9 @@ import static com.margosha.ring.RingTestConstants.SHARD_B;
 import static com.margosha.ring.RingTestConstants.SHARD_C;
 import static com.margosha.ring.RingTestConstants.YCSB_KEY;
 
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ class HashRingTest {
 
     private static final int VIRTUAL_NODES = ADR_0005_VIRTUAL_NODES;
     private static final int SAMPLE_KEY_COUNT = 1_000;
+    private static final int MOVE_SAMPLE_KEY_COUNT = 10_000;
 
     private static final long SHARD_A_POSITION = 100L;
     private static final long SHARD_B_POSITION = 200L;
@@ -187,6 +190,122 @@ class HashRingTest {
         for (int i = 0; i < SAMPLE_KEY_COUNT; i++) {
             assertThat(ba.shardFor(sampleKey(i))).isEqualTo(ab.shardFor(sampleKey(i)));
         }
+    }
+
+    @Test
+    void addingSecondShardMovesOnlyKeysToItAndAboutHalfOfThem() {
+        // Arrange
+        HashRing before = murmurRing(SHARD_A);
+        HashRing after = murmurRing(SHARD_A, SHARD_B);
+
+        // Act
+        List<String> moved = IntStream.range(0, MOVE_SAMPLE_KEY_COUNT).mapToObj(HashRingTest::sampleKey)
+                .filter(key -> !before.shardFor(key).equals(after.shardFor(key)))
+                .toList();
+
+        // Assert
+        assertThat(moved).allSatisfy(key -> assertThat(after.shardFor(key)).contains(SHARD_B));
+        assertThat((double) moved.size() / MOVE_SAMPLE_KEY_COUNT).isBetween(0.40, 0.60);
+    }
+
+    @Test
+    void removingShardMovesOnlyItsKeysBack() {
+        // Arrange
+        HashRing ring = murmurRing(SHARD_A, SHARD_B);
+        Map<String, String> ownersBefore = IntStream.range(0, MOVE_SAMPLE_KEY_COUNT).mapToObj(HashRingTest::sampleKey)
+                .collect(Collectors.toMap(key -> key, key -> ring.shardFor(key).orElseThrow()));
+
+        // Act
+        boolean removed = ring.removeShard(SHARD_B);
+
+        // Assert
+        assertThat(removed).isTrue();
+        assertThat(ring.shards()).containsExactly(SHARD_A);
+        assertThat(ring.size()).isEqualTo(VIRTUAL_NODES);
+        ownersBefore.forEach((key, owner) -> assertThat(ring.shardFor(key)).contains(SHARD_A));
+        assertThat(ownersBefore.values()).contains(SHARD_B);
+    }
+
+    @Test
+    void removingShardThatIsNotOnRingChangesNothing() {
+        // Arrange
+        HashRing ring = murmurRing(SHARD_A);
+
+        // Act
+        boolean removed = ring.removeShard(SHARD_B);
+
+        // Assert
+        assertThat(removed).isFalse();
+        assertThat(ring.shards()).containsExactly(SHARD_A);
+        assertThat(ring.size()).isEqualTo(VIRTUAL_NODES);
+    }
+
+    @Test
+    void movedRangesOfAdditionHoldExactlyKeysThatChangeOwner() {
+        // Arrange
+        HashRing before = murmurRing(SHARD_A);
+        HashRing after = murmurRing(SHARD_A, SHARD_B);
+
+        // Act
+        List<MovedRange> ranges = HashRing.movedRanges(before, after);
+
+        // Assert
+        assertThat(ranges).isNotEmpty().allSatisfy(range -> {
+            assertThat(range.fromShard()).isEqualTo(SHARD_A);
+            assertThat(range.toShard()).isEqualTo(SHARD_B);
+        });
+        IntStream.range(0, MOVE_SAMPLE_KEY_COUNT).mapToObj(HashRingTest::sampleKey).forEach(key -> {
+            boolean inMovedRange = ranges.stream().anyMatch(range -> range.contains(after.hash(key)));
+            boolean ownerChanged = !before.shardFor(key).equals(after.shardFor(key));
+            assertThat(inMovedRange).as(key).isEqualTo(ownerChanged);
+        });
+    }
+
+    @Test
+    void movedRangesOfRemovalGoFromRemovedShardToOneLeft() {
+        // Arrange
+        HashRing before = murmurRing(SHARD_A, SHARD_B);
+        HashRing after = murmurRing(SHARD_A);
+
+        // Act
+        List<MovedRange> ranges = HashRing.movedRanges(before, after);
+
+        // Assert
+        assertThat(ranges).isNotEmpty().allSatisfy(range -> {
+            assertThat(range.fromShard()).isEqualTo(SHARD_B);
+            assertThat(range.toShard()).isEqualTo(SHARD_A);
+        });
+        IntStream.range(0, MOVE_SAMPLE_KEY_COUNT).mapToObj(HashRingTest::sampleKey).forEach(key -> {
+            boolean inMovedRange = ranges.stream().anyMatch(range -> range.contains(after.hash(key)));
+            assertThat(inMovedRange).as(key).isEqualTo(before.shardFor(key).orElseThrow().equals(SHARD_B));
+        });
+    }
+
+    @Test
+    void movedRangeThatWrapsAroundHoldsBothEnds() {
+        // Arrange
+        MovedRange range = new MovedRange(100L, -100L, SHARD_A, SHARD_B);
+
+        // Act & Assert
+        assertThat(range.contains(100L)).isTrue();
+        assertThat(range.contains(Long.MAX_VALUE)).isTrue();
+        assertThat(range.contains(Long.MIN_VALUE)).isTrue();
+        assertThat(range.contains(-101L)).isTrue();
+        assertThat(range.contains(-100L)).isFalse();
+        assertThat(range.contains(0L)).isFalse();
+    }
+
+    @Test
+    void nothingMovesWhenRingIsEmpty() {
+        // Arrange
+        HashRing empty = murmurRing();
+        HashRing ring = murmurRing(SHARD_A);
+
+        // Act
+        List<MovedRange> ranges = HashRing.movedRanges(empty, ring);
+
+        // Assert
+        assertThat(ranges).isEmpty();
     }
 
     @Test

@@ -11,10 +11,12 @@ import java.util.function.Function;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.ReplicaRole;
 import com.margosha.api.model.ShardRegistration;
+import com.margosha.node.common.exception.ValidationException;
 import com.margosha.node.common.metrics.ClusterMetrics;
 import com.margosha.node.coordinator.exception.ShardUnavailableException;
 import com.margosha.node.coordinator.replica.ReplicaClient;
 import com.margosha.node.coordinator.replica.ReplicaSet;
+import com.margosha.node.coordinator.ring.RingMembership;
 import com.margosha.ring.HashRing;
 import com.margosha.ring.RoutingKeys;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -30,6 +32,7 @@ public class ShardRegistryService {
 	private final Duration skipAfterFailure;
 	private final int replicationFactor;
 	private final MeterRegistry meterRegistry;
+	private final RingMembership membership;
 
 	private final Map<String, ReplicaSet> replicaSets = new ConcurrentHashMap<>();
 
@@ -39,18 +42,26 @@ public class ShardRegistryService {
 
 	public ShardRegistryService(HashRing ring, Function<ShardRegistration, ReplicaClient> connect,
 			Duration skipAfterFailure, int replicationFactor) {
-		this(ring, connect, skipAfterFailure, replicationFactor, new SimpleMeterRegistry());
+		this(ring, connect, skipAfterFailure, replicationFactor, new SimpleMeterRegistry(),
+				RingMembership.inMemory(Set.of()));
 	}
 
 	public ShardRegistryService(@NonNull HashRing ring, @NonNull Function<ShardRegistration, ReplicaClient> connect,
-			@NonNull Duration skipAfterFailure, int replicationFactor, @NonNull MeterRegistry meterRegistry) {
+			@NonNull Duration skipAfterFailure, int replicationFactor, @NonNull MeterRegistry meterRegistry,
+			@NonNull RingMembership membership) {
 		this.ring = ring;
 		this.connect = connect;
 		this.skipAfterFailure = skipAfterFailure;
 		this.replicationFactor = replicationFactor;
 		this.meterRegistry = meterRegistry;
+		this.membership = membership;
+		membership.shards().forEach(this::joinRing);
 	}
 
+	/**
+	 * Registers a replica. Its shard joins the ring with its first replica, unless it is an extra shard or was
+	 * removed: then the replica is registered, but the shard joins only when it is added.
+	 */
 	public synchronized ShardRegistration register(ShardRegistration replica) {
 		ReplicaSet replicaSet = replicaSets.computeIfAbsent(replica.shardId(),
 				shardId -> new ReplicaSet(shardId, skipAfterFailure, replicationFactor));
@@ -62,14 +73,38 @@ public class ShardRegistryService {
 		}
 		replicaSet.checkCanAdd(replica.replicaId(), replica.role());
 		replicaSet.put(connect.apply(replica));
-		boolean newShard = ring.addShard(replica.shardId());
-		if (newShard) {
-			ClusterMetrics.registerShard(meterRegistry, this, replica.shardId());
-		}
+		boolean newShard = membership.joinsWhenRegistered(replica.shardId()) && joinRing(replica.shardId());
 		log.info("{} replica {} ({}) of shard {} at {}{}", known == null ? "Registered" : "Updated",
 				replica.replicaId(), replica.role().argument(), replica.shardId(), replica.address(),
-				newShard ? "; the shard joins the ring" : "");
+				newShard ? "; the shard joins the ring"
+						: ring.shards().contains(replica.shardId()) ? "" : "; the shard stays out of the ring until it is added");
 		return replica;
+	}
+
+	public synchronized void addShard(@NonNull String shardId) {
+		if (ring.shards().contains(shardId)) {
+			log.info("Shard {} is already in the ring", shardId);
+			return;
+		}
+		if (replicaCount(shardId, ReplicaRole.LEADER) == 0) {
+			throw new ValidationException("Shard " + shardId + " has no registered leader, so it cannot be added to the ring");
+		}
+		joinRing(shardId);
+		log.info("Shard {} is added to the ring, which now holds {}", shardId, ring.shards());
+	}
+
+	public synchronized void removeShard(@NonNull String shardId) {
+		if (!ring.shards().contains(shardId)) {
+			log.info("Shard {} is not in the ring", shardId);
+			return;
+		}
+		if (ring.shards().size() == 1) {
+			throw new ValidationException("Shard " + shardId + " is the last shard in the ring, so it cannot be removed");
+		}
+		ring.removeShard(shardId);
+		replicaSets.remove(shardId);
+		membership.left(shardId);
+		log.info("Shard {} is removed from the ring, which now holds {}", shardId, ring.shards());
 	}
 
 	public String shardIdFor(PrimaryKey key) {
@@ -77,7 +112,12 @@ public class ShardRegistryService {
 	}
 
 	public ReplicaSet replicaSetFor(PrimaryKey key) {
-		return replicaSets.get(shardIdFor(key));
+		String shardId = shardIdFor(key);
+		ReplicaSet replicaSet = replicaSets.get(shardId);
+		if (replicaSet == null) {
+			throw ShardUnavailableException.noReplicas(shardId);
+		}
+		return replicaSet;
 	}
 
 	public Optional<ReplicaSet> replicaSet(String shardId) {
@@ -88,6 +128,10 @@ public class ShardRegistryService {
 		return ring.shards();
 	}
 
+	public int replicationFactor() {
+		return replicationFactor;
+	}
+
 	public List<ReplicaClient> replicas() {
 		return replicaSets.values().stream().flatMap(set -> set.replicas().stream()).toList();
 	}
@@ -96,5 +140,14 @@ public class ShardRegistryService {
 		return replicaSet(shardId).map(set -> set.replicas().stream()
 				.filter(replica -> replica.registration().role() == role)
 				.count()).orElse(0L);
+	}
+
+	private boolean joinRing(String shardId) {
+		boolean added = ring.addShard(shardId);
+		membership.joined(shardId);
+		if (added) {
+			ClusterMetrics.registerShard(meterRegistry, this, shardId);
+		}
+		return added;
 	}
 }
