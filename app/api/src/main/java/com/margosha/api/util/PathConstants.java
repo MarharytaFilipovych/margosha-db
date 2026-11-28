@@ -4,7 +4,8 @@ public final class PathConstants {
 
     public static final String TABLES = "/tables";
     public static final String SHARDS = "/shards";
-    public static final String RING_SHARD = "/ring/shards/{shardId}";
+    public static final String RING = "/ring";
+    public static final String RING_SHARD = RING + "/shards/{shardId}";
     public static final String RECORDS = TABLES + "/{tableName}/records";
     public static final String RECORD = RECORDS + "/{partitionKey}";
     public static final String EXISTS = RECORD + "/exists";

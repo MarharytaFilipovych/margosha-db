@@ -2,8 +2,9 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Margosha DB application: artifacts bucket, coordinator (public subnet),
   shard A and shard B as replica sets of a leader and two followers spread over
-  private subnets A and B, and the YCSB client while benchmarking
-  (BenchClient=true). Needs the margosha-vpc stack.
+  private subnets A and B (shard B is the extra shard the scaling Lambda adds or
+  removes), and the YCSB client while benchmarking (BenchClient=true).
+  Needs the margosha-vpc stack.
 
 Parameters:
   NetworkStackName:
@@ -73,8 +74,15 @@ Parameters:
       Email address the alarms are sent to. The pipeline passes it from the GitHub variable
       MARGOSHA_ALERT_EMAIL, so it is not in the repository. Empty: the alarms exist but send no e-mail.
       The address must confirm the subscription once, from the e-mail AWS sends.
+  ScalingCodeKey:
+    Type: String
+    Default: ""
+    Description: >
+      Key of the scaling Lambda's zip in the artifacts bucket (releases/<version>/scaling.zip), set by the pipeline.
+      Empty on the very first deploy, when the bucket does not exist yet: the Lambda is then created by the next deploy.
 
 Conditions:
+  HasScalingCode: !Not [!Equals [!Ref ScalingCodeKey, ""]]
   HasOperator: !Not [!Equals [!Ref OperatorCidr, ""]]
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
   CreateBenchClient: !Equals [!Ref BenchClient, "true"]
@@ -1227,6 +1235,326 @@ Resources:
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]
 
+  ExtraShardsParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /margosha/extra-shards
+      Type: String
+      Value: shard-b
+      Description: Extra shards that are read by the coordinator when it starts.
+
+  ScalingTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-scaling"
+
+  ScaleUpAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-scale-up"
+      AlarmDescription: >
+        The coordinator's highest p99 was above 60 ms in 3 minutes in a row, each with at least 600 requests.
+        So, the scaling Lambda adds shard-b.
+      Metrics:
+        - Id: latcreate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: create }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latread
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: read }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latexists
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: exists }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latupdate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: update }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latdelete
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: delete }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: reqcreate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: create }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: reqread
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: read }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: reqexists
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: exists }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: requpdate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: update }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: reqdelete
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: delete }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: p99
+          Label: Highest p99 of the coordinator's operations (ms)
+          ReturnData: false
+          Expression: MAX(FILL([latcreate, latread, latexists, latupdate, latdelete], 0))
+        - Id: requests
+          Label: Requests to the coordinator in the minute
+          ReturnData: false
+          Expression: SUM(FILL([reqcreate, reqread, reqexists, requpdate, reqdelete], 0))
+        - Id: guarded
+          Label: Highest p99 (ms), 0 in a minute with fewer than 600 requests
+          ReturnData: true
+          Expression: IF(requests >= 600, p99, 0)
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 60
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref ScalingTopic]
+
+  ScaleDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-scale-down"
+      AlarmDescription: >
+        The coordinator's highest p99 was below 30 ms for 15 minutes in a row with quiet minutes included. 
+        So, the scaling Lambda removes shard-b.
+      Metrics:
+        - Id: latcreate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: create }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latread
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: read }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latexists
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: exists }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latupdate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: update }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: latdelete
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.percentile.value
+              Dimensions: [{ Name: operation, Value: delete }, { Name: phi, Value: "0.99" }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Maximum
+        - Id: reqcreate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: create }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: reqread
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: read }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: reqexists
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: exists }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: requpdate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: update }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: reqdelete
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: MargoshaDB
+              MetricName: margosha.requests.count
+              Dimensions: [{ Name: operation, Value: delete }, { Name: role, Value: coordinator }]
+            Period: 60
+            Stat: Sum
+        - Id: p99
+          Label: Highest p99 of the coordinator's operations (ms)
+          ReturnData: false
+          Expression: MAX(FILL([latcreate, latread, latexists, latupdate, latdelete], 0))
+        - Id: requests
+          Label: Requests to the coordinator in the minute
+          ReturnData: false
+          Expression: SUM(FILL([reqcreate, reqread, reqexists, requpdate, reqdelete], 0))
+        - Id: guarded
+          Label: Highest p99 (ms), 0 in a minute with fewer than 600 requests
+          ReturnData: true
+          Expression: IF(requests >= 600, p99, 0)
+      EvaluationPeriods: 15
+      DatapointsToAlarm: 15
+      Threshold: 30
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref ScalingTopic]
+
+  ScalingLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: HasScalingCode
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-scaling"
+      RetentionInDays: 14
+
+  ScalingFunction:
+    Type: AWS::Lambda::Function
+    Condition: HasScalingCode
+    DependsOn: ScalingLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-scaling"
+      Description: Adds and removes shard-b when the scaling alarms fire.
+      Runtime: python3.12
+      Handler: scaling.handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      Timeout: 120
+      MemorySize: 128
+      Code:
+        S3Bucket: !Ref ArtifactsBucket
+        S3Key: !Ref ScalingCodeKey
+      Environment:
+        Variables:
+          SHARD_ID: shard-b
+          SHARD_NODE_IDS: !Join [",", [!Ref ShardB, !Ref ShardB2, !Ref ShardB3]]
+          COORDINATOR_ID: !Ref Coordinator
+          COORDINATOR_URL: !Sub "http://localhost:${ApiPort}"
+          SCALE_UP_ALARM: !Ref ScaleUpAlarm
+          SCALE_DOWN_ALARM: !Ref ScaleDownAlarm
+          ALARM_PREFIX: !Sub "${AWS::StackName}-"
+          LAST_ACTION_PARAMETER: /margosha/scaling/last-action
+          PAUSED_PARAMETER: /margosha/scaling/paused
+          COOLDOWN_MINUTES: "10"
+          REPLICAS: "3"
+
+  ScalingTopicSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasScalingCode
+    Properties:
+      TopicArn: !Ref ScalingTopic
+      Protocol: lambda
+      Endpoint: !GetAtt ScalingFunction.Arn
+
+  ScalingFromTopicPermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasScalingCode
+    Properties:
+      FunctionName: !Ref ScalingFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref ScalingTopic
+
+  ScalingSchedule:
+    Type: AWS::Events::Rule
+    Condition: HasScalingCode
+    Properties:
+      Name: !Sub "${AWS::StackName}-scaling-every-minute"
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+        - Id: scaling
+          Arn: !GetAtt ScalingFunction.Arn
+
+  ScalingFromSchedulePermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasScalingCode
+    Properties:
+      FunctionName: !Ref ScalingFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt ScalingSchedule.Arn
+
 Outputs:
   AlertsTopicArn:
     Description: The SNS topic the alarms send to.
@@ -1274,6 +1602,15 @@ Outputs:
         - !Ref ShardB
         - !Ref ShardB2
         - !Ref ShardB3
+  ExtraShardInstanceIds:
+    Description: >
+      The 3 nodes of shard-b, the extra shard, comma-separated.
+      They are stopped while shard-b is out of the ring, and the pipeline does not start them.
+    Value: !Join [",", [!Ref ShardB, !Ref ShardB2, !Ref ShardB3]]
+  ScalingFunctionName:
+    Condition: HasScalingCode
+    Description: The scaling Lambda. Its log is /aws/lambda/<name>.
+    Value: !Ref ScalingFunction
   CoordinatorPrivateIp:
     Description: Private IP of the coordinator (stays the same across stop/start).
     Value: !GetAtt Coordinator.PrivateIp

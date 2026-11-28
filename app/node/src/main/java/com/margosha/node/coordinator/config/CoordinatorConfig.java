@@ -1,7 +1,10 @@
 package com.margosha.node.coordinator.config;
 
+import static org.springframework.util.StringUtils.hasText;
+
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 import com.margosha.api.client.ShardClient;
 import com.margosha.api.util.RestClientBuilder;
@@ -13,6 +16,7 @@ import com.margosha.node.common.storage.RecordStorage;
 import com.margosha.node.coordinator.replica.QuorumReader;
 import com.margosha.node.coordinator.service.RecordService;
 import com.margosha.node.coordinator.metrics.ReplicaMetricsRelay;
+import com.margosha.node.coordinator.ring.ExtraShardsReader;
 import com.margosha.node.coordinator.ring.RingMembership;
 import com.margosha.node.coordinator.service.ShardRegistryService;
 import com.margosha.node.coordinator.service.TableRegistryService;
@@ -20,12 +24,15 @@ import com.margosha.node.coordinator.replica.RemoteReplica;
 import com.margosha.node.coordinator.storage.ShardRoutingService;
 import com.margosha.ring.RingSettings;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ssm.SsmAsyncClient;
 
 @Configuration(proxyBeanMethods = false)
 @Profile("coordinator")
@@ -57,9 +64,12 @@ public class CoordinatorConfig {
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
 	public ShardRegistryService shardRegistryService(CoordinatorProperties coordinatorProperties,
 													 ReplicationProperties replicationProperties,
-													 MeterRegistry meterRegistry, @Value("${margosha.data-dir}") String dataDirectory) {
+													 MeterRegistry meterRegistry,
+													 ObjectProvider<SsmAsyncClient> ssm,
+													 @Value("${margosha.data-dir}") String dataDirectory) {
 		Duration timeout = coordinatorProperties.shard().timeout();
-		RingMembership membership = RingMembership.durable(Path.of(dataDirectory, RING_FILE), coordinatorProperties.shard().extra());
+		List<String> extra = extraShards(coordinatorProperties.shard(), ssm);
+		RingMembership membership = RingMembership.durable(Path.of(dataDirectory, RING_FILE), extra);
 		return new ShardRegistryService(RingSettings.load().newRing(),
 				replica -> RemoteReplica.connect(replica, timeout),
 				coordinatorProperties.shard().skipAfterFailure(),
@@ -105,5 +115,18 @@ public class CoordinatorConfig {
 	@Bean
 	public RecordService recordService(TableRegistryService tableRegistryService, RecordStorage recordStorage) {
 		return new RecordService(tableRegistryService, recordStorage);
+	}
+
+	private static List<String> extraShards(CoordinatorProperties.Shard shard, ObjectProvider<SsmAsyncClient> ssm) {
+		if (!hasText(shard.region()) || !hasText(shard.extraParameter())) {
+			return shard.extra();
+		}
+		SsmAsyncClient provided = ssm.getIfAvailable();
+		if (provided != null) {
+			return new ExtraShardsReader(provided).read(shard.extraParameter(), shard.extra());
+		}
+		try (SsmAsyncClient client = SsmAsyncClient.builder().region(Region.of(shard.region())).build()) {
+			return new ExtraShardsReader(client).read(shard.extraParameter(), shard.extra());
+		}
 	}
 }

@@ -335,6 +335,31 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /ring:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    get:
+      tags: [ring]
+      operationId: ringStatus
+      summary: The shards in the ring and the replicas each shard has registered (coordinator only)
+      description: |
+        The scaling Lambda reads it to know whether `shard-b` is in the ring, and whether all its replicas have
+        registered before it adds `shard-b`. An extra shard that is not in the ring yet is listed under `replicas`
+        but not under `shards`.
+      responses:
+        '200':
+          description: The shards in the ring, and the registered replicas per shard.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RingStatus'
+              example: { shards: [shard-a], replicas: { shard-a: 3, shard-b: 3 } }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /ring/shards/{shardId}:
     parameters:
       - $ref: '#/components/parameters/TraceId'
@@ -1029,6 +1054,23 @@ components:
         unit:
           type: string
           description: The unit of a gauge, such as milliseconds or seconds, left out for plain numbers.
+      additionalProperties: false
+
+    RingStatus:
+      type: object
+      required: [shards, replicas]
+      properties:
+        shards:
+          type: array
+          description: The shards in the ring, sorted by ID.
+          items:
+            type: string
+        replicas:
+          type: object
+          description: Shard ID -> the number of its registered replicas, for every shard that has registered.
+          additionalProperties:
+            type: integer
+            format: int64
       additionalProperties: false
 
     HashRange:

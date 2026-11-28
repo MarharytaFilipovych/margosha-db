@@ -5,6 +5,7 @@ import static com.margosha.api.util.PathConstants.EXISTS;
 import static com.margosha.api.util.PathConstants.MIGRATION;
 import static com.margosha.api.util.PathConstants.RECORD;
 import static com.margosha.api.util.PathConstants.RECORDS;
+import static com.margosha.api.util.PathConstants.RING;
 import static com.margosha.api.util.PathConstants.RING_SHARD;
 import static com.margosha.api.util.PathConstants.SHARDS;
 import static com.margosha.api.util.PathConstants.TABLES;
@@ -16,6 +17,7 @@ import com.margosha.api.model.Attributes;
 import com.margosha.api.model.ExistsResult;
 import com.margosha.api.model.MigrationStatus;
 import com.margosha.api.model.PrimaryKey;
+import com.margosha.api.model.RingStatus;
 import com.margosha.api.model.ShardRegistration;
 import com.margosha.api.model.TableDefinition;
 import com.margosha.api.model.TableRecord;
@@ -63,6 +65,10 @@ public class CoordinatorClient {
 
     public void removeShardFromRing(String shardId) {
         calls.call(HttpMethod.DELETE, uri(RING_SHARD, shardId), null, Void.class);
+    }
+
+    public RingStatus ringStatus() {
+        return calls.call(HttpMethod.GET, uri(RING), null, RingStatus.class);
     }
 
     public MigrationStatus migrationStatus() {

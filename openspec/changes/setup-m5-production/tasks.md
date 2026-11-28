@@ -39,11 +39,11 @@
 
 ## 5. Autoscaling (after ADRs 0024, 0022, 0023 and group 4)
 
-- [ ] Check that the coordinator sends p99 per operation and a request count for the 600-requests guard of ADR 0024, and add what is missing. Verify a test that both are recorded each minute
-- [ ] The scaling Lambda from ADR 0023 (starts and stops `shard-b`'s nodes, adds and removes `shard-b` through SSM, one action at a time, the cooldown time and the pause flag in SSM parameters). Verify tests of the decision part with fake EC2, SSM and alarm clients: scale up on a long high p99, not on a short spike, not at the maximum, not during a migration, cooldown or deploy, scale down after 15 quiet minutes, not at the minimum, not while a node-down alarm fires, stop the nodes only after the move is done
-- [ ] Every action recorded as a log line with a trace ID and as metrics (active shards, active nodes). Verify a test that an action writes the line and changes the metrics
-- [ ] Scaling resources in `cfn/margosha-app.yaml` (the two scaling alarms with the ADR 0024 values and the request guard by metric math, the scaling Lambda with its SNS topic and one-minute schedule, `shard-b`'s 3 nodes as an extra shard, and `margosha.shard.extra=shard-b` in the coordinator's settings) and in the pipeline. Verify `cfn-lint` passes and a change-set preview shows no `Replacement: True` or `Conditional` for the existing nodes
-- [ ] Write `m5/autoscaling.md`: the rule, the numbers and their reasons, how nodes join and leave, the instance count in every state. Verify the numbers match ADRs 0024 and 0022
+- [x] Check that the coordinator sends p99 per operation and a request count for the 600-requests guard of ADR 0024, and add what is missing. Verify a test that both are recorded each minute
+- [x] The scaling Lambda from ADR 0023 (starts and stops `shard-b`'s nodes, adds and removes `shard-b` through SSM, one action at a time, the cooldown time and the pause flag in SSM parameters). Verify tests of the decision part with fake EC2, SSM and alarm clients: scale up on a long high p99, not on a short spike, not at the maximum, not during a migration, cooldown or deploy, scale down after 15 quiet minutes, not at the minimum, not while a node-down alarm fires, stop the nodes only after the move is done
+- [x] Every action recorded as a log line with a trace ID and as metrics (active shards, active nodes). Verify a test that an action writes the line and changes the metrics
+- [x] Scaling resources in `cfn/margosha-app.yaml` (the two scaling alarms with the ADR 0024 values and the request guard by metric math, the scaling Lambda with its SNS topic and one-minute schedule, `shard-b`'s 3 nodes as an extra shard, and `margosha.shard.extra=shard-b` in the coordinator's settings) and in the pipeline. Verify `cfn-lint` passes and a change-set preview shows no `Replacement: True` or `Conditional` for the existing nodes
+- [x] Write `m5/autoscaling.md`: the rule, the numbers and their reasons, how nodes join and leave, the instance count in every state. Verify the numbers match ADRs 0024 and 0022
 
 ## 6. Monitoring for scaling (after groups 4 and 5)
 

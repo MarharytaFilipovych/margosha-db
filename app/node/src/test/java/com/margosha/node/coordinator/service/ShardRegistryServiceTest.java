@@ -22,6 +22,7 @@ import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.ReplicaRole;
 import com.margosha.api.model.ShardRegistration;
 import com.margosha.node.common.exception.ValidationException;
+import com.margosha.node.common.metrics.ClusterMetrics;
 import com.margosha.node.coordinator.exception.ShardUnavailableException;
 import com.margosha.node.coordinator.replica.ReplicaClient;
 import com.margosha.node.coordinator.replica.ReplicaSet;
@@ -270,6 +271,39 @@ class ShardRegistryServiceTest {
 	}
 
 	@Test
+	void registeredReplicasIncludeExtraShardOutsideRing() {
+		// Arrange
+		ShardRegistryService withExtraShard = withExtraShard();
+		Stream.of(LEADER_A, FOLLOWER_A_2, LEADER_B).forEach(withExtraShard::register);
+
+		// Act
+		Map<String, Long> replicas = withExtraShard.registeredReplicas();
+
+		// Assert
+		assertThat(replicas).containsExactly(Map.entry(SHARD_A, 2L), Map.entry(SHARD_B, 1L));
+		assertThat(withExtraShard.shards()).containsExactly(SHARD_A);
+	}
+
+	@Test
+	void addingShardChangesActiveShardsAndNodesMetrics() {
+		// Arrange
+		SimpleMeterRegistry meters = new SimpleMeterRegistry();
+		ShardRegistryService withExtraShard = withExtraShard(meters);
+		Stream.of(LEADER_A, FOLLOWER_A_2, FOLLOWER_A_3, LEADER_B).forEach(withExtraShard::register);
+		double shardsBefore = meters.get(ClusterMetrics.ACTIVE_SHARDS).gauge().value();
+		double nodesBefore = meters.get(ClusterMetrics.ACTIVE_NODES).gauge().value();
+
+		// Act
+		withExtraShard.addShard(SHARD_B);
+
+		// Assert
+		assertThat(shardsBefore).isEqualTo(1);
+		assertThat(nodesBefore).isEqualTo(4);
+		assertThat(meters.get(ClusterMetrics.ACTIVE_SHARDS).gauge().value()).isEqualTo(2);
+		assertThat(meters.get(ClusterMetrics.ACTIVE_NODES).gauge().value()).isEqualTo(5);
+	}
+
+	@Test
 	void addedExtraShardJoinsRing() {
 		// Arrange
 		ShardRegistryService withExtraShard = withExtraShard();
@@ -446,8 +480,12 @@ class ShardRegistryServiceTest {
 	}
 
 	private static ShardRegistryService withExtraShard() {
+		return withExtraShard(new SimpleMeterRegistry());
+	}
+
+	private static ShardRegistryService withExtraShard(SimpleMeterRegistry meters) {
 		return new ShardRegistryService(RingSettings.load().newRing(), FakeReplica::new,
-				ReplicaSet.DEFAULT_SKIP_AFTER_FAILURE, 3, new SimpleMeterRegistry(), RingMembership.inMemory(Set.of(new String[]{TestData.SHARD_B})));
+				ReplicaSet.DEFAULT_SKIP_AFTER_FAILURE, 3, meters, RingMembership.inMemory(Set.of(new String[]{TestData.SHARD_B})));
 	}
 
 	private RingMembership savedRing() {

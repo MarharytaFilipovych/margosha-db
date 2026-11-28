@@ -1,10 +1,15 @@
 package com.margosha.node.coordinator.controller;
 
 import static com.margosha.api.util.PathConstants.MIGRATION;
+import static com.margosha.api.util.PathConstants.RING;
 import static com.margosha.api.util.PathConstants.RING_SHARD;
 
+import java.util.List;
+
 import com.margosha.api.model.MigrationStatus;
+import com.margosha.api.model.RingStatus;
 import com.margosha.node.coordinator.service.MigrationService;
+import com.margosha.node.coordinator.service.ShardRegistryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -23,6 +28,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class RingController {
 
 	private final MigrationService migrationService;
+	private final ShardRegistryService shardRegistryService;
+
+	@GetMapping(RING)
+	public RingStatus ringStatus() {
+		List<String> shards = shardRegistryService.shards().stream().sorted().toList();
+		return new RingStatus(shards, shardRegistryService.registeredReplicas());
+	}
 
 	@PutMapping(RING_SHARD)
 	@ResponseStatus(HttpStatus.NO_CONTENT)

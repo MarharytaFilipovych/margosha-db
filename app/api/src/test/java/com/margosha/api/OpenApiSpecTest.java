@@ -8,6 +8,7 @@ import static com.margosha.api.util.PathConstants.MIGRATION_CLEAR;
 import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
 import static com.margosha.api.util.PathConstants.MIGRATION_PULL;
 import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
+import static com.margosha.api.util.PathConstants.RING;
 import static com.margosha.api.util.PathConstants.RING_SHARD;
 import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
 import static com.margosha.api.util.PathConstants.REPLICATION_STATUS;
@@ -33,6 +34,7 @@ import com.margosha.api.model.PullRequest;
 import com.margosha.api.model.PullStatus;
 import com.margosha.api.model.RecordPage;
 import com.margosha.api.model.RecordRangesRequest;
+import com.margosha.api.model.RingStatus;
 import com.margosha.api.model.ReplicaExists;
 import com.margosha.api.model.ReplicaMetrics;
 import com.margosha.api.model.ReplicaRecord;
@@ -95,6 +97,7 @@ class OpenApiSpecTest {
 				Arguments.of(PullRequest.class, "PullRequest"),
 				Arguments.of(PullStatus.class, "PullStatus"),
 				Arguments.of(MigrationStatus.class, "MigrationStatus"),
+				Arguments.of(RingStatus.class, "RingStatus"),
 				Arguments.of(ApiError.class, "Error"));
 	}
 
@@ -141,7 +144,7 @@ class OpenApiSpecTest {
 	@Test
 	void ringAndMigrationEndpointsAreDescribed() {
 		// Arrange
-		List<String> paths = List.of(RING_SHARD, MIGRATION, MIGRATION_RECORDS, MIGRATION_COPIES, MIGRATION_PULL,
+		List<String> paths = List.of(RING, RING_SHARD, MIGRATION, MIGRATION_RECORDS, MIGRATION_COPIES, MIGRATION_PULL,
 				MIGRATION_CLEAR);
 
 		// Act

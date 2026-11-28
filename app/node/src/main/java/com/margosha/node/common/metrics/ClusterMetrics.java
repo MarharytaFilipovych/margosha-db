@@ -18,7 +18,21 @@ public final class ClusterMetrics {
 	public static final String MIGRATION_COPIED = "margosha.migration.copied";
 	public static final String MIGRATION_LEFT = "margosha.migration.left";
 
+	public static final String ACTIVE_SHARDS = "margosha.cluster.shards";
+	public static final String ACTIVE_NODES = "margosha.cluster.nodes";
+
 	private ClusterMetrics() { }
+
+	public static void registerCluster(MeterRegistry registry, ShardRegistryService shardRegistryService) {
+		Gauge.builder(ACTIVE_SHARDS, shardRegistryService, s -> s.shards().size())
+				.description("Shards in the ring")
+				.strongReference(true)
+				.register(registry);
+		Gauge.builder(ACTIVE_NODES, shardRegistryService, ShardRegistryService::activeNodes)
+				.description("The coordinator and the registered replicas of the shards in the ring")
+				.strongReference(true)
+				.register(registry);
+	}
 
 	public static void registerMigration(MeterRegistry registry, Supplier<MigrationStatus> status) {
 		Gauge.builder(MIGRATION_RUNNING, status, s -> runningValue(s.get()))

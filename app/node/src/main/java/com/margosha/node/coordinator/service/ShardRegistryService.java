@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -60,6 +61,7 @@ public class ShardRegistryService {
 		this.meterRegistry = meterRegistry;
 		this.membership = membership;
 		membership.shards().forEach(this::joinRing);
+		ClusterMetrics.registerCluster(meterRegistry, this);
 		if (membership.migratingShard().isPresent()) {
 			previousRing = ringOf(membership.previousShards());
 			log.info("The migration for shard {} was running before the restart; it goes on",
@@ -215,6 +217,21 @@ public class ShardRegistryService {
 
 	public List<ReplicaClient> replicas() {
 		return replicaSets.values().stream().flatMap(set -> set.replicas().stream()).toList();
+	}
+
+	public Map<String, Long> registeredReplicas() {
+		Map<String, Long> counts = new TreeMap<>();
+		replicaSets.forEach((shardId, replicaSet) -> counts.put(shardId, (long) replicaSet.replicas().size()));
+		return counts;
+	}
+
+	public long activeNodes() {
+		Map<String, Long> registered = registeredReplicas();
+		long replicas = 0;
+		for (String shardId : ring.shards()) {
+			replicas += registered.getOrDefault(shardId, 0L);
+		}
+		return 1 + replicas;
 	}
 
 	public long replicaCount(String shardId, ReplicaRole role) {
