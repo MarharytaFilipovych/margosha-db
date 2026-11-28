@@ -27,7 +27,7 @@ We use **a Lambda function that starts and stops `shard-b`'s stopped nodes.**
 - **The rule** is two CloudWatch alarms in `cfn/margosha-app.yaml`, one to scale up and one to scale down.
 - **The Lambda** (Python, `LabRole`) runs when an alarm changes state and once a minute. It reaches the coordinator
   through SSM, because it runs outside the VPC.
-- **`shard-b` is a standby shard.** It joins the ring only when the Lambda adds it, not when its replicas register.
+- **`shard-b` is an extra shard.** It joins the ring only when the Lambda adds it, not when its replicas register.
 - **One action at a time.** No scaling during a migration, during the cooldown, or during a deploy.
 
 ## Consequences

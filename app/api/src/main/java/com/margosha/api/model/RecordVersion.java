@@ -26,6 +26,33 @@ public record RecordVersion(Map<String, Long> vector, Hlc hlc, String writer) {
 		return new RecordVersion(nextVector, nextHlc, leaderId);
 	}
 
+	/**
+	 * The first steps of Last-Write-Wins: positive when this version is newer, negative when the other one
+	 * is, 0 when they cannot be told apart this way. The greater vector clock wins, and when the vectors are equal or
+	 * concurrent, the later HLC wins.
+	 */
+	public int compareByVectorThenHlc(RecordVersion other) {
+		if (dominates(other)) {
+			return 1;
+		}
+		if (other.dominates(this)) {
+			return -1;
+		}
+		return hlc.compareTo(other.hlc);
+	}
+
+	/**
+	 * Whether this version wins over a version of the same record on another shard: by vector clock, then HLC, then
+	 * the higher writer ID. Log positions are left out, because two shards' logs are not comparable.
+	 */
+	public boolean isNewerThan(RecordVersion other) {
+		int byVectorThenHlc = compareByVectorThenHlc(other);
+		if (byVectorThenHlc != 0) {
+			return byVectorThenHlc > 0;
+		}
+		return writer.compareTo(other.writer) > 0;
+	}
+
 	/** True if this vector is greater than or equal to the other in every entry, and greater in at least one. */
 	public boolean dominates(RecordVersion other) {
 		boolean greater = false;

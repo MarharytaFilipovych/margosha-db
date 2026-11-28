@@ -7,8 +7,8 @@ In sharded mode, the coordinator SHALL offer an operation to add a registered sh
 shard now owns SHALL then be moved to it, as the rebalancing rules set. Adding a shard that is already in the ring
 SHALL change nothing.
 
-#### Scenario: Standby shard added while records are stored
-- **WHEN** the autoscaling mechanism adds a registered standby shard while the other shard holds records
+#### Scenario: Extra shard added while records are stored
+- **WHEN** the autoscaling mechanism adds a registered extra shard while the other shard holds records
 - **THEN** the shard joins the ring and the records it now owns are moved to it
 
 #### Scenario: Adding a shard with no registered leader
@@ -35,7 +35,7 @@ replicas be dropped from the coordinator, and stop getting requests.
 ## MODIFIED Requirements
 
 ### Requirement: Shard registration
-In sharded mode, the coordinator SHALL offer an API operation to register a replica with its shard ID, replica ID, role (leader or follower) and address. Each replica SHALL call it when it starts, retrying until the coordinator accepts it, and SHALL then call it again at a fixed interval, so a coordinator that restarted gets its replicas back. A shard SHALL join the ring when its first replica registers, except a standby shard named in the autoscaling ADR, which SHALL join only when it is added. A removed shard SHALL NOT join again by registering. Registering a replica again with the same details SHALL change nothing.
+In sharded mode, the coordinator SHALL offer an API operation to register a replica with its shard ID, replica ID, role (leader or follower) and address. Each replica SHALL call it when it starts, retrying until the coordinator accepts it, and SHALL then call it again at a fixed interval, so a coordinator that restarted gets its replicas back. A shard SHALL join the ring when its first replica registers, except an extra shard named in the autoscaling ADR, which SHALL join only when it is added. A removed shard SHALL NOT join again by registering. Registering a replica again with the same details SHALL change nothing.
 
 #### Scenario: Shard registers on start
 - **WHEN** the replicas of a shard start while the coordinator is running
@@ -53,8 +53,8 @@ In sharded mode, the coordinator SHALL offer an API operation to register a repl
 - **WHEN** a follower starts with an empty log while its leader holds entries
 - **THEN** it registers only once it has caught up with its leader, as set by the shard replication rules
 
-#### Scenario: Standby shard registers
-- **WHEN** the replicas of a standby shard register
+#### Scenario: Extra shard registers
+- **WHEN** the replicas of an extra shard register
 - **THEN** they are registered, but the shard owns no part of the ring and gets no requests until it is added
 
 ### Requirement: Routing is deterministic

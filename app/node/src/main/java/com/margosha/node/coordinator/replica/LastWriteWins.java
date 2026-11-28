@@ -28,15 +28,9 @@ public final class LastWriteWins implements Comparator<ReplicaAnswer> {
 		if (a == null || b == null) {
 			return Boolean.compare(a != null, b != null);
 		}
-		if (a.dominates(b)) {
-			return 1;
-		}
-		if (b.dominates(a)) {
-			return -1;
-		}
-		int byHlc = a.hlc().compareTo(b.hlc());
-		if (byHlc != 0) {
-			return byHlc;
+		int byVectorThenHlc = a.compareByVectorThenHlc(b);
+		if (byVectorThenHlc != 0) {
+			return byVectorThenHlc;
 		}
 		int byLogPosition = Long.compare(first.logVersion(), second.logVersion());
 		if (byLogPosition != 0) {

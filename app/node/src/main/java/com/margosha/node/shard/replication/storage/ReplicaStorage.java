@@ -13,6 +13,7 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -21,6 +22,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 import com.margosha.api.model.Attributes;
 import com.margosha.api.model.Hlc;
@@ -133,6 +135,31 @@ public final class ReplicaStorage implements AutoCloseable {
 			replicationLog.appendReplicated(entry);
 			put(entry);
 		}
+	}
+
+	public Optional<LogEntry> storeIfNewer(String table, PrimaryKey key, Attributes attributes, RecordVersion version) {
+		requireArguments(table, key);
+		Objects.requireNonNull(version, "version");
+		synchronized (writeLock) {
+			VersionedRecord current = current(table, key);
+			if (current != null && !version.isNewerThan(current.recordVersion())) {
+				return Optional.empty();
+			}
+			LogEntry entry = replicationLog.appendNext(table, key, attributes, version);
+			put(entry);
+			return Optional.of(entry);
+		}
+	}
+
+	public List<LogEntry> recordsAfter(long after, int limit, Predicate<PrimaryKey> include) {
+		return tables.entrySet().stream()
+				.flatMap(table -> table.getValue().entrySet().stream()
+						.filter(record -> record.getValue().logVersion() > after && include.test(record.getKey()))
+						.map(record -> new LogEntry(record.getValue().logVersion(), table.getKey(), record.getKey(),
+								record.getValue().attributes(), record.getValue().recordVersion())))
+				.sorted(Comparator.comparingLong(LogEntry::logVersion))
+				.limit(limit)
+				.toList();
 	}
 
 	public List<LogEntry> entriesAfter(long position, int maxEntries) {

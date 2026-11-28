@@ -3,14 +3,22 @@ package com.margosha.api.client;
 import static com.margosha.api.util.ApiCallsUtil.uri;
 import static com.margosha.api.util.PathConstants.EXISTS;
 import static com.margosha.api.util.PathConstants.METRICS;
+import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
+import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
 import static com.margosha.api.util.PathConstants.RECORD;
 import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
 import static com.margosha.api.util.PathConstants.REPLICATION_STATUS;
+
+import java.util.List;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.web.client.RestClient;
 
 import com.margosha.api.model.Attributes;
+import com.margosha.api.model.CopyResult;
+import com.margosha.api.model.RecordPage;
+import com.margosha.api.model.RecordRangesRequest;
+import com.margosha.api.model.ReplicationEntry;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.ReplicaExists;
 import com.margosha.api.model.ReplicaMetrics;
@@ -79,5 +87,13 @@ public class ShardClient {
 
     public ReplicaMetrics metrics() {
         return calls.call(HttpMethod.GET, uri(METRICS), null, ReplicaMetrics.class);
+    }
+
+    public RecordPage listRecords(RecordRangesRequest request) {
+        return calls.call(HttpMethod.POST, uri(MIGRATION_RECORDS), request, RecordPage.class);
+    }
+
+    public CopyResult storeCopies(List<ReplicationEntry> records) {
+        return calls.call(HttpMethod.POST, uri(MIGRATION_COPIES), records, CopyResult.class);
     }
 }

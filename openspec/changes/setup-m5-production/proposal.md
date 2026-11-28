@@ -19,8 +19,8 @@ Scope of this change:
 Each choice has its own ADR, written before the code. All six are now decided:
 - **Capacity within the instance limit** (ADR 0022): the store runs `shard-a` always and adds `shard-b` (3 replicas
   each), so at most 8 instances with the YCSB client.
-- **Autoscaling mechanism** (ADR 0023): a Lambda function starts and stops `shard-b`'s stopped nodes. `shard-b` is a
-  standby shard, and the launch template does not change.
+- **Autoscaling mechanism** (ADR 0023): a Lambda function starts and stops `shard-b`'s stopped nodes. `shard-b` is an
+  extra shard, and the launch template does not change.
 - **Scaling metric and thresholds** (ADR 0024, mandatory): the coordinator's p99, the highest of its operations. Up
   above 60 ms for 3 minutes, down below 30 ms for 15 minutes, 10 minutes cooldown, at least 600 requests a minute.
 - **Rebalancing algorithm** (ADR 0025, mandatory): the new owner's leader pulls the moving records from the old

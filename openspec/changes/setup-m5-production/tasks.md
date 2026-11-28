@@ -26,7 +26,7 @@
 
 ## 4. Data migration (after ADR 0025 and group 3)
 
-- [ ] Replica endpoints: list the records of given ring ranges (paged, with their version) and store a copied record only if it is newer, through the normal replicated write. Verify shard controller tests for paging, a newer copy stored, an older copy ignored, and the followers receiving it
+- [x] Replica endpoints: list the records of given ring ranges (paged, with their version) and store a copied record only if it is newer, through the normal replicated write. Verify shard controller tests for paging, a newer copy stored, an older copy ignored, and the followers receiving it
 - [ ] Migration job in the background as ADR 0025 decides, in batches with a pause. Verify an in-process test (1 then 2 shards, 10,000 records) that every record reads correctly after the migration and only moved keys were copied
 - [ ] Routing during a migration as ADR 0025 decides (reads ask the new owner, then the old one if the new owner has no version of the key, and a write to a key not copied yet first copies that key). Verify in-process tests for a read before and after a key is copied, an update and a create of a key not copied yet, an update during the copy, and a delete during the copy (not found afterwards)
 - [ ] Clear `shard-b`'s data before it is added again, as ADR 0025 decides. Verify a test where `shard-b` is removed, written to by nobody, added again, and holds no record from its last time in the ring

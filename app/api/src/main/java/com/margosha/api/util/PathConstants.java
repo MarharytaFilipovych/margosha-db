@@ -14,6 +14,10 @@ public final class PathConstants {
     public static final String REPLICATION_STATUS = REPLICATION + "/status";
     public static final String METRICS = "/metrics";
 
+    public static final String MIGRATION = "/migration";
+    public static final String MIGRATION_RECORDS = MIGRATION + "/records";
+    public static final String MIGRATION_COPIES = MIGRATION + "/copies";
+
     public static final String HEALTH = "/actuator/health";
     public static final String INFO = "/actuator/info";
 

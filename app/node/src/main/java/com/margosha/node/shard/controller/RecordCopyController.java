@@ -1,0 +1,36 @@
+package com.margosha.node.shard.controller;
+
+import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
+import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
+
+import java.util.List;
+
+import com.margosha.api.model.CopyResult;
+import com.margosha.api.model.RecordPage;
+import com.margosha.api.model.RecordRangesRequest;
+import com.margosha.api.model.ReplicationEntry;
+import com.margosha.node.shard.service.RecordCopyService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@Profile("shard")
+@RequiredArgsConstructor
+public class RecordCopyController {
+
+	private final RecordCopyService recordCopyService;
+
+	@PostMapping(MIGRATION_RECORDS)
+	public RecordPage listRecords(@Valid @RequestBody RecordRangesRequest request) {
+		return recordCopyService.list(request);
+	}
+
+	@PostMapping(MIGRATION_COPIES)
+	public CopyResult storeCopies(@RequestBody List<ReplicationEntry> records) {
+		return recordCopyService.store(records);
+	}
+}
