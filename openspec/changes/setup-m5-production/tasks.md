@@ -31,7 +31,7 @@
 - [x] Routing during a migration as ADR 0025 decides (reads ask the new owner, then the old one if the new owner has no version of the key, and a write to a key not copied yet first copies that key). Verify in-process tests for a read before and after a key is copied, an update and a create of a key not copied yet, an update during the copy, and a delete during the copy (not found afterwards)
 - [x] Clear `shard-b`'s data before it is added again, as ADR 0025 decides. Verify a test where `shard-b` is removed, written to by nobody, added again, and holds no record from its last time in the ring
 - [x] Switch-over and old copies as ADR 0025 decides. Verify a test that after the switch-over a deleted key does not come back from the old shard
-- [ ] Migration after a coordinator restart as ADR 0025 decides. Verify a test that restarts the coordinator in the middle and ends with every record readable and none duplicated
+- [x] Migration after a coordinator restart as ADR 0025 decides. Verify a test that restarts the coordinator in the middle and ends with every record readable and none duplicated
 - [ ] Shard removal through the same job. Verify an in-process test that removing `shard-b` from 2 shards keeps every record readable
 - [ ] Migration status endpoint and metrics (running, shard, copied, left). Verify a test of the values during and after a migration
 - [ ] Document the new internal endpoints in `openapi.yaml`. Verify `OpenApiSpecTest` passes

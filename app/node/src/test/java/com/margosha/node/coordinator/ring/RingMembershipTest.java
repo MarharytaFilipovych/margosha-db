@@ -34,6 +34,39 @@ class RingMembershipTest {
 	}
 
 	@Test
+	void runningMigrationIsKeptAfterRestart() {
+		// Arrange
+		Path file = dataDir.resolve("ring.properties");
+		RingMembership before = RingMembership.durable(file, Set.of(SHARD_B));
+		before.joined(SHARD_A);
+		before.joined(SHARD_B);
+		before.migrationStarted(SHARD_B, Set.of(SHARD_A));
+
+		// Act
+		RingMembership after = RingMembership.durable(file, Set.of(SHARD_B));
+
+		// Assert
+		assertThat(after.migratingShard()).contains(SHARD_B);
+		assertThat(after.previousShards()).containsExactly(SHARD_A);
+	}
+
+	@Test
+	void endedMigrationIsGoneAfterRestart() {
+		// Arrange
+		Path file = dataDir.resolve("ring.properties");
+		RingMembership before = RingMembership.durable(file, Set.of(SHARD_B));
+		before.migrationStarted(SHARD_B, Set.of(SHARD_A));
+		before.migrationEnded();
+
+		// Act
+		RingMembership after = RingMembership.durable(file, Set.of(SHARD_B));
+
+		// Assert
+		assertThat(after.migratingShard()).isEmpty();
+		assertThat(after.previousShards()).isEmpty();
+	}
+
+	@Test
 	void addedExtraShardIsStillInRingAfterRestart() {
 		// Arrange
 		Path file = dataDir.resolve("ring.properties");

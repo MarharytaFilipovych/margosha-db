@@ -70,9 +70,14 @@ public final class InProcessNode implements AutoCloseable {
 
 	/** A coordinator for single-replica shards (N = W = R = 1), with its own data folder. */
 	public static InProcessNode shardedCoordinator(int port, String... extraArgs) {
+		return shardedCoordinator(port, TestData.testDataDir("coordinator"), extraArgs);
+	}
+
+	/** A coordinator for single-replica shards that keeps its data in {@code dataDir}, so it can be restarted on it. */
+	public static InProcessNode shardedCoordinator(int port, Path dataDir, String... extraArgs) {
 		List<String> args = new ArrayList<>(SINGLE_REPLICA);
 		args.addAll(Arrays.asList(extraArgs));
-		return startCoordinator(port, TestData.testDataDir("coordinator"), args);
+		return startCoordinator(port, dataDir, args);
 	}
 
 	/** A coordinator for replica sets: N = 3, W = 2, R = 2. */

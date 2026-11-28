@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
@@ -21,11 +22,17 @@ public final class RingMembership {
 
 	static final String SHARDS = "shards";
 	static final String REMOVED = "removed";
+	static final String MIGRATING = "migrating";
+	static final String PREVIOUS = "previous";
 
 	private final Path file;
 	private final Set<String> extraShards;
 	private final Set<String> shards = new TreeSet<>();
 	private final Set<String> removed = new TreeSet<>();
+	/** The shard whose records are being copied to it, or null when no migration runs. */
+	private String migrating;
+	/** The shards in the ring before the migrating shard was added. */
+	private final Set<String> previous = new TreeSet<>();
 
 	private RingMembership(Path file, Collection<String> extraShards) {
 		this.file = file;
@@ -66,6 +73,32 @@ public final class RingMembership {
 		}
 	}
 
+	public synchronized void migrationStarted(@NonNull String shardId, @NonNull Collection<String> previousShards) {
+		migrating = shardId;
+		previous.clear();
+		previous.addAll(previousShards);
+		save();
+	}
+
+	public synchronized void migrationEnded() {
+		if (migrating == null) {
+			return;
+		}
+		migrating = null;
+		previous.clear();
+		save();
+	}
+
+	/** The shard whose records are being copied to it, when a migration runs. */
+	public synchronized Optional<String> migratingShard() {
+		return Optional.ofNullable(migrating);
+	}
+
+	/** The shards the ring held before the running migration started; empty when none runs. */
+	public synchronized Set<String> previousShards() {
+		return Set.copyOf(previous);
+	}
+
 	private void load() {
 		if (!Files.exists(file)) {
 			return;
@@ -78,7 +111,13 @@ public final class RingMembership {
 		}
 		shards.addAll(split(properties.getProperty(SHARDS, "")));
 		removed.addAll(split(properties.getProperty(REMOVED, "")));
-		log.info("The ring starts with shards {} saved in {}; removed shards: {}", shards, file, removed);
+		String migratingShard = properties.getProperty(MIGRATING, "").trim();
+		if (!migratingShard.isEmpty()) {
+			migrating = migratingShard;
+			previous.addAll(split(properties.getProperty(PREVIOUS, "")));
+		}
+		log.info("The ring starts with shards {} saved in {}; removed shards: {}; migration to: {}", shards, file,
+				removed, migrating == null ? "none" : migrating + " from " + previous);
 	}
 
 	private void save() {
@@ -88,6 +127,8 @@ public final class RingMembership {
 		Properties properties = new Properties();
 		properties.setProperty(SHARDS, String.join(",", shards));
 		properties.setProperty(REMOVED, String.join(",", removed));
+		properties.setProperty(MIGRATING, migrating == null ? "" : migrating);
+		properties.setProperty(PREVIOUS, String.join(",", previous));
 		try {
 			Files.createDirectories(file.toAbsolutePath().getParent());
 			Path temporary = file.resolveSibling(file.getFileName() + ".tmp");

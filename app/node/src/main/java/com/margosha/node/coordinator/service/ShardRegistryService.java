@@ -60,6 +60,11 @@ public class ShardRegistryService {
 		this.meterRegistry = meterRegistry;
 		this.membership = membership;
 		membership.shards().forEach(this::joinRing);
+		if (membership.migratingShard().isPresent()) {
+			previousRing = ringOf(membership.previousShards());
+			log.info("The migration to shard {} was running before the restart; it goes on",
+					membership.migratingShard().get());
+		}
 	}
 
 	/**
@@ -100,6 +105,7 @@ public class ShardRegistryService {
 		HashRing before = ring.copy();
 		joinRing(shardId);
 		previousRing = before;
+		membership.migrationStarted(shardId, before.shards());
 		log.info("Shard {} is added to the ring, which now holds {}", shardId, ring.shards());
 		return HashRing.movedRanges(before, ring);
 	}
@@ -128,6 +134,20 @@ public class ShardRegistryService {
 
 	public void endMigration() {
 		previousRing = null;
+		membership.migrationEnded();
+	}
+
+	/** The shard whose records are being copied to it, when a migration runs. */
+	public Optional<String> migratingShard() {
+		return previousRing == null ? Optional.empty() : membership.migratingShard();
+	}
+
+	public List<MovedRange> movedRanges() {
+		HashRing previous = previousRing;
+		if (previous == null) {
+			return List.of();
+		}
+		return HashRing.movedRanges(previous, ring);
 	}
 
 	public Optional<String> oldOwnerFor(PrimaryKey key) {
@@ -168,6 +188,20 @@ public class ShardRegistryService {
 		return replicaSet(shardId).map(set -> set.replicas().stream()
 				.filter(replica -> replica.registration().role() == role)
 				.count()).orElse(0L);
+	}
+
+	/** A ring with exactly these shards, built with the same hash function and virtual nodes as the current one. */
+	private HashRing ringOf(Set<String> shardIds) {
+		HashRing copy = ring.copy();
+		for (String shardId : ring.shards()) {
+			if (!shardIds.contains(shardId)) {
+				copy.removeShard(shardId);
+			}
+		}
+		for (String shardId : shardIds) {
+			copy.addShard(shardId);
+		}
+		return copy;
 	}
 
 	private boolean joinRing(String shardId) {

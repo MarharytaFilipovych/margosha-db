@@ -45,6 +45,7 @@ public class MigrationService implements AutoCloseable {
 		this.shardRegistryService = shardRegistryService;
 		this.connect = connect;
 		this.checkInterval = checkInterval;
+		shardRegistryService.migratingShard().ifPresent(this::checkLater);
 	}
 
 	public void addShard(@NonNull String shardId) {
@@ -61,6 +62,17 @@ public class MigrationService implements AutoCloseable {
 			shardRegistryService.endMigration();
 			return;
 		}
+		startPulls(shardId, moved);
+		checkLater(shardId);
+	}
+
+	@Override
+	public void close() {
+		scheduler.shutdownNow();
+	}
+
+	/** Tells the new owner's leader to pull, from each old owner's leader, the ranges that moved from it. */
+	private void startPulls(String shardId, List<MovedRange> moved) {
 		Map<String, List<HashRange>> rangesByOldOwner = new TreeMap<>();
 		moved.forEach(range -> rangesByOldOwner.computeIfAbsent(range.fromShard(), owner -> new ArrayList<>())
 				.add(new HashRange(range.start(), range.end())));
@@ -70,30 +82,29 @@ public class MigrationService implements AutoCloseable {
 			connect.apply(newLeader).startPull(new PullRequest(oldLeader, ranges));
 			log.info("Shard {} pulls {} ranges from shard {} at {}", shardId, ranges.size(), oldOwner, oldLeader);
 		});
-		checkLater(shardId, connect.apply(newLeader));
 	}
 
-	@Override
-	public void close() {
-		scheduler.shutdownNow();
+	private void checkLater(String shardId) {
+		scheduler.schedule(() -> check(shardId), checkInterval.toMillis(), TimeUnit.MILLISECONDS);
 	}
 
-	private void checkLater(String shardId, ShardClient newLeader) {
-		scheduler.schedule(() -> check(shardId, newLeader), checkInterval.toMillis(), TimeUnit.MILLISECONDS);
-	}
-
-	private void check(String shardId, ShardClient newLeader) {
+	private void check(String shardId) {
 		try {
-			if (newLeader.pullStatus().state() == PullStatus.State.DONE) {
+			PullStatus.State state = connect.apply(leaderAddress(shardId)).pullStatus().state();
+			if (state == PullStatus.State.DONE) {
 				shardRegistryService.endMigration();
 				log.info("The records of shard {} are copied; requests now go only to their new owner", shardId);
 				return;
 			}
+			if (state == PullStatus.State.IDLE) {
+				log.info("Shard {} is not pulling its records; starting the copy again from the beginning", shardId);
+				startPulls(shardId, shardRegistryService.movedRanges());
+			}
 		} catch (RuntimeException e) {
-			log.warn("Could not read the pull status of shard {}, trying again in {}: {}", shardId, checkInterval,
+			log.warn("Could not check the migration to shard {}, trying again in {}: {}", shardId, checkInterval,
 					e.getMessage());
 		}
-		checkLater(shardId, newLeader);
+		checkLater(shardId);
 	}
 
 	private void clearData(String shardId) {
@@ -109,6 +120,6 @@ public class MigrationService implements AutoCloseable {
 	}
 
 	private String leaderAddress(String shardId) {
-		return shardRegistryService.replicaSet(shardId).orElseThrow().leader().registration().address();
+		return shardRegistryService.replicaSetOf(shardId).leader().registration().address();
 	}
 }

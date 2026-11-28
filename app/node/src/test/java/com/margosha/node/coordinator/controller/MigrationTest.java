@@ -4,6 +4,9 @@ import static com.margosha.node.data.TestData.SHARD_A;
 import static com.margosha.node.data.TestData.SHARD_B;
 import static com.margosha.node.data.TestData.USERS;
 import static com.margosha.node.data.TestData.apiError;
+import static com.margosha.node.data.TestData.freePort;
+import static com.margosha.node.data.TestData.localAddress;
+import static com.margosha.node.data.TestData.testDataDir;
 import static com.margosha.node.data.TestData.unique;
 import static com.margosha.node.data.TestData.user;
 import static com.margosha.node.data.TestData.userAttributes;
@@ -12,6 +15,7 @@ import static com.margosha.node.data.TestData.usersTable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 
@@ -123,6 +127,39 @@ class MigrationTest {
 
 			// Assert
 			assertThat(error.code()).isEqualTo(ErrorCode.RECORD_NOT_FOUND);
+		}
+	}
+
+	@Test
+	void migrationGoesOnAfterCoordinatorRestartsInTheMiddle() {
+		// Arrange
+		int port = freePort();
+		Path coordinatorDir = testDataDir("coordinator");
+		String[] coordinatorArgs = {"--margosha.shard.extra=" + SHARD_B, "--margosha.migration.check-interval=200ms"};
+		List<PrimaryKey> keys = userKeys(20);
+		try (InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, localAddress(port));
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, localAddress(port),
+						"--margosha.migration.page-size=1", "--margosha.migration.pause=300ms")) {
+			List<PrimaryKey> moved;
+			try (InProcessNode first = InProcessNode.shardedCoordinator(port, coordinatorDir, coordinatorArgs)) {
+				await().atMost(WAIT).until(() -> shardA.coordinatorRegistration().isRegistered()
+						&& shardB.coordinatorRegistration().isRegistered());
+				first.client().registerTable(usersTable(users));
+				keys.forEach(key -> shardA.storage().create(users, key, userAttributes(key)));
+				first.client().addShardToRing(SHARD_B);
+				moved = keys.stream().filter(key -> first.shardRegistry().shardIdFor(key).equals(SHARD_B)).toList();
+				await().atMost(WAIT).until(() -> shardB.shardClient().pullStatus().copied() >= 1);
+			}
+
+			// Act
+			try (InProcessNode restarted = InProcessNode.shardedCoordinator(port, coordinatorDir, coordinatorArgs)) {
+
+				// Assert
+				await().atMost(WAIT).until(() -> restarted.shardRegistry().migratingShard().isEmpty());
+				assertThat(keys).allSatisfy(key -> assertThat(restarted.client().readRecord(users, key))
+						.isEqualTo(user(key)));
+				assertThat(shardB.replica().recordCount()).isEqualTo(moved.size());
+			}
 		}
 	}
 
