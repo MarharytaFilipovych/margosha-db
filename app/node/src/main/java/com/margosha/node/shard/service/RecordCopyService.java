@@ -51,9 +51,7 @@ public class RecordCopyService {
 	}
 
 	public CopyResult store(@NonNull List<ReplicationEntry> records) {
-		if (leader == null) {
-			throw new NotLeaderException(identity.shardId(), identity.replicaId());
-		}
+		requireLeader();
 		records.forEach(RecordCopyService::check);
 		int stored = 0;
 		long lastStored = 0;
@@ -71,6 +69,12 @@ public class RecordCopyService {
 			throw new WriteNotConfirmedException(lastStored, confirmationsNeeded);
 		}
 		return new CopyResult(stored, records.size() - stored);
+	}
+
+	public void requireLeader() {
+		if (leader == null) {
+			throw new NotLeaderException(identity.shardId(), identity.replicaId());
+		}
 	}
 
 	private static boolean inRanges(List<HashRange> ranges, long hash) {

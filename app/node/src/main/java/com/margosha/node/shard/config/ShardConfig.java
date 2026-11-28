@@ -19,6 +19,7 @@ import com.margosha.node.common.metrics.ClusterMetrics;
 import com.margosha.node.common.metrics.ReplicationLagMetrics;
 import com.margosha.node.common.storage.RecordStorage;
 import com.margosha.node.shard.health.FollowerCatchUpHealthIndicator;
+import com.margosha.node.shard.migration.RecordPuller;
 import com.margosha.node.shard.service.CoordinatorRegistrationService;
 import com.margosha.node.common.util.RetryBackoff;
 import com.margosha.node.shard.replication.follower.FollowerRecordStorage;
@@ -40,44 +41,54 @@ import org.springframework.context.annotation.Profile;
 
 @Configuration(proxyBeanMethods = false)
 @Profile("shard")
-@EnableConfigurationProperties({ShardProperties.class, ReplicaProperties.class})
+@EnableConfigurationProperties({ShardProperties.class, ReplicaProperties.class, MigrationProperties.class})
 public class ShardConfig {
 
 	private static final Duration FETCH_TIMEOUT_MARGIN = Duration.ofSeconds(5);
 
 	@Bean
-	public ReplicaIdentity replicaIdentity(ShardProperties shard, ReplicaProperties replica) {
-		return new ReplicaIdentity(shard.id(), replica.id(), replica.role());
+	public ReplicaIdentity replicaIdentity(ShardProperties shardProperties, ReplicaProperties replicaProperties) {
+		return new ReplicaIdentity(shardProperties.id(), replicaProperties.id(), replicaProperties.role());
 	}
 
 	@Bean(destroyMethod = "close")
-	public ReplicaStorage replicaStorage(@Value("${margosha.data-dir}") String dataDir, ReplicaIdentity identity,
-			MeterRegistry registry) {
-		ReplicaStorage storage = ReplicaStorage.open(Path.of(dataDir), identity.replicaId(), System::currentTimeMillis);
+	public ReplicaStorage replicaStorage(@Value("${margosha.data-dir}") String dataDirectory,
+										 ReplicaIdentity replicaIdentity, MeterRegistry registry) {
+		ReplicaStorage storage = ReplicaStorage.open(Path.of(dataDirectory), replicaIdentity.replicaId(),
+				System::currentTimeMillis);
 		ClusterMetrics.registerRecords(registry, storage);
 		return storage;
 	}
 
 	@Bean
-	public ReplicaReadService replicaReadService(ReplicaStorage storage) {
-		return new ReplicaReadService(storage);
+	public ReplicaReadService replicaReadService(ReplicaStorage replicaStorage) {
+		return new ReplicaReadService(replicaStorage);
 	}
 
 	@Bean
-	public RecordCopyService recordCopyService(ReplicaStorage storage, ReplicaIdentity identity,
-			ObjectProvider<ReplicationLeader> leader, ReplicationProperties replication) {
-		return new RecordCopyService(storage, identity, leader.getIfAvailable(), replication.followerConfirmations());
+	public RecordCopyService recordCopyService(ReplicaStorage replicaStorage, ReplicaIdentity replicaIdentity,
+			ObjectProvider<ReplicationLeader> leader, ReplicationProperties replicationProperties) {
+		return new RecordCopyService(replicaStorage, replicaIdentity, leader.getIfAvailable(),
+				replicationProperties.followerConfirmations());
+	}
+
+	@Bean(destroyMethod = "close")
+	public RecordPuller recordPuller(RecordCopyService recordCopyService, MigrationProperties migrationProperties,
+			ReplicationProperties replicationProperties) {
+		return new RecordPuller(recordCopyService, sourceUrl -> new ShardClient(withTimeout(migrationProperties.timeout()), sourceUrl),
+				migrationProperties.pageSize(), migrationProperties.pause(),
+				new RetryBackoff(replicationProperties.retryInterval(), replicationProperties.retryMaxInterval()));
 	}
 
 	@Bean
 	@ConditionalOnProperty(name = "margosha.replica.role", havingValue = "leader")
-	public ReplicationLeader replicationLeader(ReplicaStorage storage, ReplicaIdentity identity,
-			ReplicationProperties replication, MeterRegistry registry) {
-		storage.ensureLogId();
-		ReplicationLeader leader = new ReplicationLeader(storage, identity.shardId(), identity.replicaId(),
-				followerIds(identity, replication.factor()), replication.followerConfirmations(),
-				replication.ackTimeout(), replication.longPoll());
-		ReplicationLagMetrics.register(registry, leader);
+	public ReplicationLeader replicationLeader(ReplicaStorage replicaStorage, ReplicaIdentity replicaIdentity,
+			ReplicationProperties replicationProperties, MeterRegistry meterRegistry) {
+		replicaStorage.ensureLogId();
+		ReplicationLeader leader = new ReplicationLeader(replicaStorage, replicaIdentity.shardId(), replicaIdentity.replicaId(),
+				followerIds(replicaIdentity, replicationProperties.factor()), replicationProperties.followerConfirmations(),
+				replicationProperties.ackTimeout(), replicationProperties.longPoll());
+		ReplicationLagMetrics.register(meterRegistry, leader);
 		return leader;
 	}
 
@@ -90,30 +101,31 @@ public class ShardConfig {
 
 	@Bean
 	@ConditionalOnProperty(name = "margosha.replica.role", havingValue = "follower")
-	public FollowerReplicator followerReplicator(ReplicaStorage storage, ReplicaIdentity identity,
-			ReplicaProperties replica, ReplicationProperties replication) {
-		if (!hasText(replica.leaderUrl())) {
+	public FollowerReplicator followerReplicator(ReplicaStorage replicaStorage, ReplicaIdentity replicaIdentity,
+			ReplicaProperties replicaProperties, ReplicationProperties replicationProperties) {
+		if (!hasText(replicaProperties.leaderUrl())) {
 			throw new IllegalStateException("A follower needs margosha.replica.leader-url");
 		}
 		ShardClient leader = new ShardClient(
-				withTimeout(replication.longPoll().plus(FETCH_TIMEOUT_MARGIN)), replica.leaderUrl());
-		return new FollowerReplicator(storage, leader, identity.shardId(), identity.replicaId(),
-				replication.fetchMaxEntries(),
-				new RetryBackoff(replication.retryInterval(), replication.retryMaxInterval()));
+				withTimeout(replicationProperties.longPoll().plus(FETCH_TIMEOUT_MARGIN)), replicaProperties.leaderUrl());
+		return new FollowerReplicator(replicaStorage, leader, replicaIdentity.shardId(), replicaIdentity.replicaId(),
+				replicationProperties.fetchMaxEntries(),
+				new RetryBackoff(replicationProperties.retryInterval(), replicationProperties.retryMaxInterval()));
 	}
 
 	@Bean
 	@ConditionalOnProperty(name = "margosha.replica.role", havingValue = "follower")
-	public FollowerCatchUpHealthIndicator followerCatchUpHealthIndicator(FollowerReplicator replicator) {
-		return new FollowerCatchUpHealthIndicator(replicator);
+	public FollowerCatchUpHealthIndicator followerCatchUpHealthIndicator(FollowerReplicator followerReplicator) {
+		return new FollowerCatchUpHealthIndicator(followerReplicator);
 	}
 
 	@Bean
-	public RecordStorage recordStorage(ReplicaIdentity identity, ReplicaStorage storage,
-			ReplicationProperties replication, ObjectProvider<ReplicationLeader> leader) {
-		return switch (identity.role()) {
-			case LEADER -> new LeaderRecordStorage(storage, leader.getObject(), replication.followerConfirmations());
-			case FOLLOWER -> new FollowerRecordStorage(storage, identity);
+	public RecordStorage recordStorage(ReplicaIdentity replicaIdentity, ReplicaStorage replicaStorage,
+			ReplicationProperties replicationProperties, ObjectProvider<ReplicationLeader> leader) {
+		return switch (replicaIdentity.role()) {
+			case LEADER -> new LeaderRecordStorage(replicaStorage, leader.getObject(),
+					replicationProperties.followerConfirmations());
+			case FOLLOWER -> new FollowerRecordStorage(replicaStorage, replicaIdentity);
 		};
 	}
 
@@ -121,14 +133,15 @@ public class ShardConfig {
 	@ConditionalOnProperty(name = "margosha.coordinator.url")
 	public CoordinatorRegistrationService coordinatorRegistrationService(
 			@Value("${margosha.coordinator.url}") String coordinatorUrl,
-			ShardProperties shard, ReplicaIdentity identity, ObjectProvider<FollowerReplicator> follower) {
+			ShardProperties shardProperties, ReplicaIdentity replicaIdentity,
+			ObjectProvider<FollowerReplicator> follower) {
 		CoordinatorClient coordinator = new CoordinatorClient(
-				withTimeout(shard.registerTimeout()), coordinatorUrl);
+				withTimeout(shardProperties.registerTimeout()), coordinatorUrl);
 		FollowerReplicator replicator = follower.getIfAvailable();
-		return new CoordinatorRegistrationService(coordinator, identity,
-				hasText(shard.host()) ? shard.host() : localAddress(),
-				new RetryBackoff(shard.registerRetryInterval(), shard.registerRetryMaxInterval()),
-				shard.registerRefreshInterval(),
+		return new CoordinatorRegistrationService(coordinator, replicaIdentity,
+				hasText(shardProperties.host()) ? shardProperties.host() : localAddress(),
+				new RetryBackoff(shardProperties.registerRetryInterval(), shardProperties.registerRetryMaxInterval()),
+				shardProperties.registerRefreshInterval(),
 				replicator != null ? replicator.caughtUp() : CompletableFuture.completedFuture(null));
 	}
 

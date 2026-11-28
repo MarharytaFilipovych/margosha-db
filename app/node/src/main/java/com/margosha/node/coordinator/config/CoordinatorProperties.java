@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties(prefix = "margosha")
-public record CoordinatorSettings(Shard shard, Metrics metrics) {
+public record CoordinatorProperties(Shard shard, Metrics metrics) {
 
 	public record Shard(Duration timeout, Duration readHedgeDelay, Duration skipAfterFailure,
 			@DefaultValue List<String> extra) { }

@@ -17,6 +17,7 @@ public final class PathConstants {
     public static final String MIGRATION = "/migration";
     public static final String MIGRATION_RECORDS = MIGRATION + "/records";
     public static final String MIGRATION_COPIES = MIGRATION + "/copies";
+    public static final String MIGRATION_PULL = MIGRATION + "/pull";
 
     public static final String HEALTH = "/actuator/health";
     public static final String INFO = "/actuator/info";

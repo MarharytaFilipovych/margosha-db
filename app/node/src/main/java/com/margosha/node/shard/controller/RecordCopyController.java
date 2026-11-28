@@ -1,11 +1,16 @@
 package com.margosha.node.shard.controller;
 
 import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
+import static com.margosha.api.util.PathConstants.MIGRATION_PULL;
 import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
 
 import java.util.List;
 
 import com.margosha.api.model.CopyResult;
+import com.margosha.api.model.PullRequest;
+import com.margosha.api.model.PullStatus;
+import com.margosha.node.shard.migration.RecordPuller;
+import org.springframework.web.bind.annotation.GetMapping;
 import com.margosha.api.model.RecordPage;
 import com.margosha.api.model.RecordRangesRequest;
 import com.margosha.api.model.ReplicationEntry;
@@ -23,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RecordCopyController {
 
 	private final RecordCopyService recordCopyService;
+	private final RecordPuller recordPuller;
 
 	@PostMapping(MIGRATION_RECORDS)
 	public RecordPage listRecords(@Valid @RequestBody RecordRangesRequest request) {
@@ -32,5 +38,15 @@ public class RecordCopyController {
 	@PostMapping(MIGRATION_COPIES)
 	public CopyResult storeCopies(@RequestBody List<ReplicationEntry> records) {
 		return recordCopyService.store(records);
+	}
+
+	@PostMapping(MIGRATION_PULL)
+	public PullStatus startPull(@Valid @RequestBody PullRequest request) {
+		return recordPuller.start(request);
+	}
+
+	@GetMapping(MIGRATION_PULL)
+	public PullStatus pullStatus() {
+		return recordPuller.status();
 	}
 }

@@ -4,6 +4,7 @@ import static com.margosha.api.util.ApiCallsUtil.uri;
 import static com.margosha.api.util.PathConstants.EXISTS;
 import static com.margosha.api.util.PathConstants.METRICS;
 import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
+import static com.margosha.api.util.PathConstants.MIGRATION_PULL;
 import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
 import static com.margosha.api.util.PathConstants.RECORD;
 import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
@@ -16,6 +17,8 @@ import org.springframework.web.client.RestClient;
 
 import com.margosha.api.model.Attributes;
 import com.margosha.api.model.CopyResult;
+import com.margosha.api.model.PullRequest;
+import com.margosha.api.model.PullStatus;
 import com.margosha.api.model.RecordPage;
 import com.margosha.api.model.RecordRangesRequest;
 import com.margosha.api.model.ReplicationEntry;
@@ -95,5 +98,13 @@ public class ShardClient {
 
     public CopyResult storeCopies(List<ReplicationEntry> records) {
         return calls.call(HttpMethod.POST, uri(MIGRATION_COPIES), records, CopyResult.class);
+    }
+
+    public PullStatus startPull(PullRequest request) {
+        return calls.call(HttpMethod.POST, uri(MIGRATION_PULL), request, PullStatus.class);
+    }
+
+    public PullStatus pullStatus() {
+        return calls.call(HttpMethod.GET, uri(MIGRATION_PULL), null, PullStatus.class);
     }
 }

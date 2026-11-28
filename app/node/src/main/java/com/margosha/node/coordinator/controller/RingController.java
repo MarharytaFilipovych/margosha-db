@@ -2,6 +2,7 @@ package com.margosha.node.coordinator.controller;
 
 import static com.margosha.api.util.PathConstants.RING_SHARD;
 
+import com.margosha.node.coordinator.service.MigrationService;
 import com.margosha.node.coordinator.service.ShardRegistryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -20,11 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class RingController {
 
 	private final ShardRegistryService shardRegistryService;
+	private final MigrationService migrationService;
 
 	@PutMapping(RING_SHARD)
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void addShard(@PathVariable String shardId) {
-		shardRegistryService.addShard(shardId);
+		migrationService.addShard(shardId);
 	}
 
 	@DeleteMapping(RING_SHARD)

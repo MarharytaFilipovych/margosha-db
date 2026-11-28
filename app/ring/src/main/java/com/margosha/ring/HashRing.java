@@ -29,6 +29,12 @@ public final class HashRing {
         this.virtualNodes = virtualNodes;
     }
 
+    public HashRing copy() {
+        HashRing copy = new HashRing(hashFunction, virtualNodes);
+        copy.snapshot = snapshot;
+        return copy;
+    }
+
     public synchronized boolean addShard(String shardId) {
         checkShardId(shardId);
         Set<String> current = snapshot.shards();

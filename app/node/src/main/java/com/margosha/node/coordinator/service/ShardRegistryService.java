@@ -18,6 +18,7 @@ import com.margosha.node.coordinator.replica.ReplicaClient;
 import com.margosha.node.coordinator.replica.ReplicaSet;
 import com.margosha.node.coordinator.ring.RingMembership;
 import com.margosha.ring.HashRing;
+import com.margosha.ring.MovedRange;
 import com.margosha.ring.RoutingKeys;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -81,16 +82,22 @@ public class ShardRegistryService {
 		return replica;
 	}
 
-	public synchronized void addShard(@NonNull String shardId) {
+	/**
+	 * Puts a registered shard in the ring and returns the parts of the ring that now belong to it, with their old
+	 * owner. A shard already in the ring is left as it is, and nothing moves.
+	 */
+	public synchronized List<MovedRange> addShard(@NonNull String shardId) {
 		if (ring.shards().contains(shardId)) {
 			log.info("Shard {} is already in the ring", shardId);
-			return;
+			return List.of();
 		}
 		if (replicaCount(shardId, ReplicaRole.LEADER) == 0) {
 			throw new ValidationException("Shard " + shardId + " has no registered leader, so it cannot be added to the ring");
 		}
+		HashRing before = ring.copy();
 		joinRing(shardId);
 		log.info("Shard {} is added to the ring, which now holds {}", shardId, ring.shards());
+		return HashRing.movedRanges(before, ring);
 	}
 
 	public synchronized void removeShard(@NonNull String shardId) {

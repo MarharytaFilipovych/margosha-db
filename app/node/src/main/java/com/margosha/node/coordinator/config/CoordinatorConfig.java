@@ -3,7 +3,10 @@ package com.margosha.node.coordinator.config;
 import java.nio.file.Path;
 import java.time.Duration;
 
+import com.margosha.api.client.ShardClient;
+import com.margosha.api.util.RestClientBuilder;
 import com.margosha.node.common.config.ReplicationProperties;
+import com.margosha.node.coordinator.service.MigrationService;
 import com.margosha.node.common.metrics.RequestMetrics;
 import com.margosha.node.common.storage.InMemoryRecordStorage;
 import com.margosha.node.common.storage.RecordStorage;
@@ -26,7 +29,7 @@ import org.springframework.context.annotation.Profile;
 
 @Configuration(proxyBeanMethods = false)
 @Profile("coordinator")
-@EnableConfigurationProperties(CoordinatorSettings.class)
+@EnableConfigurationProperties(CoordinatorProperties.class)
 public class CoordinatorConfig {
 
 	public static final String TABLES_FILE = "tables.log";
@@ -40,8 +43,8 @@ public class CoordinatorConfig {
 
 	@Bean(destroyMethod = "close")
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
-	public TableRegistryService durableTableRegistry(@Value("${margosha.data-dir}") String dataDir) {
-		return TableRegistryService.durable(Path.of(dataDir, TABLES_FILE));
+	public TableRegistryService durableTableRegistry(@Value("${margosha.data-dir}") String dataDirectory) {
+		return TableRegistryService.durable(Path.of(dataDirectory, TABLES_FILE));
 	}
 
 	@Bean
@@ -52,32 +55,47 @@ public class CoordinatorConfig {
 
 	@Bean
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
-	public ShardRegistryService shardRegistryService(CoordinatorSettings settings, ReplicationProperties replication,
-			MeterRegistry meterRegistry, @Value("${margosha.data-dir}") String dataDir) {
-		Duration timeout = settings.shard().timeout();
-		RingMembership membership = RingMembership.durable(Path.of(dataDir, RING_FILE), settings.shard().extra());
-		return new ShardRegistryService(RingSettings.load().newRing(), replica -> RemoteReplica.connect(replica, timeout),
-				settings.shard().skipAfterFailure(), replication.factor(), meterRegistry, membership);
-	}
-
-	@Bean(destroyMethod = "close")
-	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
-	public QuorumReader quorumReader(ReplicationProperties replication, CoordinatorSettings settings) {
-		return new QuorumReader(replication.readQuorum(), settings.shard().readHedgeDelay());
+	public ShardRegistryService shardRegistryService(CoordinatorProperties coordinatorProperties,
+													 ReplicationProperties replicationProperties,
+													 MeterRegistry meterRegistry, @Value("${margosha.data-dir}") String dataDirectory) {
+		Duration timeout = coordinatorProperties.shard().timeout();
+		RingMembership membership = RingMembership.durable(Path.of(dataDirectory, RING_FILE), coordinatorProperties.shard().extra());
+		return new ShardRegistryService(RingSettings.load().newRing(),
+				replica -> RemoteReplica.connect(replica, timeout),
+				coordinatorProperties.shard().skipAfterFailure(),
+				replicationProperties.factor(), meterRegistry, membership);
 	}
 
 	@Bean
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
-	public RecordStorage shardRoutingService(ShardRegistryService shardRegistryService, QuorumReader quorumReader,
-			RequestMetrics metrics) {
-		return new ShardRoutingService(shardRegistryService, quorumReader, metrics);
+	public MigrationService migrationService(ShardRegistryService shardRegistryService,
+											 CoordinatorProperties coordinatorProperties) {
+		Duration timeout = coordinatorProperties.shard().timeout();
+		return new MigrationService(shardRegistryService,
+				address -> new ShardClient(RestClientBuilder.withTimeout(timeout), address));
+	}
+
+	@Bean(destroyMethod = "close")
+	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
+	public QuorumReader quorumReader(ReplicationProperties replicationProperties,
+									 CoordinatorProperties coordinatorProperties) {
+		return new QuorumReader(replicationProperties.readQuorum(), coordinatorProperties.shard().readHedgeDelay());
+	}
+
+	@Bean
+	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
+	public RecordStorage shardRoutingService(ShardRegistryService shardRegistryService,
+											 QuorumReader quorumReader,
+											 RequestMetrics requestMetrics) {
+		return new ShardRoutingService(shardRegistryService, quorumReader, requestMetrics);
 	}
 
 	@Bean(destroyMethod = "close")
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
 	public ReplicaMetricsRelay replicaMetricsRelay(ShardRegistryService shardRegistryService,
-			MeterRegistry meterRegistry, CoordinatorSettings settings, ReplicationProperties replication) {
-		CoordinatorSettings.Metrics metrics = settings.metrics();
+												   MeterRegistry meterRegistry,
+												   CoordinatorProperties coordinatorProperties) {
+		CoordinatorProperties.Metrics metrics = coordinatorProperties.metrics();
 		return new ReplicaMetricsRelay(shardRegistryService, meterRegistry, metrics.relayInterval(),
 				metrics.expectedReplicaGrace());
 	}

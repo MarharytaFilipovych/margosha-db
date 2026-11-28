@@ -4,8 +4,9 @@
 
 ### Requirement: Node availability is detectable
 The monitoring backend chosen in the monitoring stack ADR SHALL be able to tell, for each node, whether it is up, also
-when the node itself has stopped and cannot report anything. This SHALL cover the 7 nodes the stack starts with and
-every node added by scaling, while it is part of the store.
+when the node itself has stopped and cannot report anything. This SHALL cover the coordinator and the replicas of the shards
+in the ring: at the start the coordinator and `shard-a`, and the replicas of `shard-b` while it is in the ring. The
+nodes of `shard-b` that are stopped while it is out of the ring SHALL NOT be shown as down.
 
 #### Scenario: Stopped replica
 - **WHEN** a replica's instance is stopped

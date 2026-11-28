@@ -11,13 +11,13 @@ without stopping reads, so that data spreads evenly over the shards that are run
 When the ring changes, the store SHALL copy only the records whose owner is different on the new ring, from their
 old shard to their new one. Records whose owner did not change SHALL NOT be copied.
 
-#### Scenario: Third shard added
-- **WHEN** a third shard joins a ring of 2 shards that holds 10,000 records
-- **THEN** only the records the new ring gives to the new shard are copied, they are at most 45% of all records, and no record is copied between the 2 old shards
+#### Scenario: Second shard added
+- **WHEN** `shard-b` joins a ring that holds only `shard-a` and 10,000 records
+- **THEN** only the records the new ring gives to `shard-b` are copied, and they are between 40% and 60% of all records
 
 #### Scenario: Shard removed
-- **WHEN** one of 3 shards is removed
-- **THEN** only the records of the removed shard are copied, each to the shard that owns it on the new ring
+- **WHEN** `shard-b` is removed from a ring of `shard-a` and `shard-b`
+- **THEN** only the records of `shard-b` are copied, all of them to `shard-a`
 
 ### Requirement: Migration runs in the background
 The copy SHALL run as a background job on the store, as the rebalancing ADR decides. Client requests SHALL keep
