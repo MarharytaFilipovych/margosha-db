@@ -29,9 +29,9 @@ public final class RingMembership {
 	private final Set<String> extraShards;
 	private final Set<String> shards = new TreeSet<>();
 	private final Set<String> removed = new TreeSet<>();
-	/** The shard whose records are being copied to it, or null when no migration runs. */
+	/** The shard being added or removed, or null when no migration runs. */
 	private String migrating;
-	/** The shards in the ring before the migrating shard was added. */
+	/** The shards in the ring before that shard was added or removed. */
 	private final Set<String> previous = new TreeSet<>();
 
 	private RingMembership(Path file, Collection<String> extraShards) {
@@ -89,7 +89,7 @@ public final class RingMembership {
 		save();
 	}
 
-	/** The shard whose records are being copied to it, when a migration runs. */
+	/** The shard being added or removed, when a migration runs. */
 	public synchronized Optional<String> migratingShard() {
 		return Optional.ofNullable(migrating);
 	}

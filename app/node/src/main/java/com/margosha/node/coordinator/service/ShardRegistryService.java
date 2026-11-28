@@ -37,7 +37,7 @@ public class ShardRegistryService {
 
 	private final Map<String, ReplicaSet> replicaSets = new ConcurrentHashMap<>();
 
-	/** The ring as it was before the last shard was added, kept while that shard's records are copied; else null. */
+	/** The ring as it was before the last shard was added or removed, kept while the moving records are copied. */
 	private volatile HashRing previousRing;
 
 	public ShardRegistryService(HashRing ring, Function<ShardRegistration, ReplicaClient> connect) {
@@ -62,7 +62,7 @@ public class ShardRegistryService {
 		membership.shards().forEach(this::joinRing);
 		if (membership.migratingShard().isPresent()) {
 			previousRing = ringOf(membership.previousShards());
-			log.info("The migration to shard {} was running before the restart; it goes on",
+			log.info("The migration for shard {} was running before the restart; it goes on",
 					membership.migratingShard().get());
 		}
 	}
@@ -102,6 +102,7 @@ public class ShardRegistryService {
 		if (replicaCount(shardId, ReplicaRole.LEADER) == 0) {
 			throw new ValidationException("Shard " + shardId + " has no registered leader, so it cannot be added to the ring");
 		}
+		requireNoMigration();
 		HashRing before = ring.copy();
 		joinRing(shardId);
 		previousRing = before;
@@ -110,18 +111,36 @@ public class ShardRegistryService {
 		return HashRing.movedRanges(before, ring);
 	}
 
-	public synchronized void removeShard(@NonNull String shardId) {
+	/**
+	 * Takes a shard out of the ring and returns the parts of the ring that were its, with their new owner. Its replicas
+	 * are kept until its records are copied to their new owners (they are read from while the copy runs), and
+	 * forgotten when the migration ends. The last shard cannot be removed.
+	 */
+	public synchronized List<MovedRange> removeShard(@NonNull String shardId) {
 		if (!ring.shards().contains(shardId)) {
 			log.info("Shard {} is not in the ring", shardId);
-			return;
+			return List.of();
 		}
 		if (ring.shards().size() == 1) {
 			throw new ValidationException("Shard " + shardId + " is the last shard in the ring, so it cannot be removed");
 		}
+		requireNoMigration();
+		HashRing before = ring.copy();
 		ring.removeShard(shardId);
-		replicaSets.remove(shardId);
 		membership.left(shardId);
-		log.info("Shard {} is removed from the ring, which now holds {}", shardId, ring.shards());
+		previousRing = before;
+		membership.migrationStarted(shardId, before.shards());
+		log.info("Shard {} is removed from the ring, which now holds {}; its records move to their new owners",
+				shardId, ring.shards());
+		return HashRing.movedRanges(before, ring);
+	}
+
+	/** Only one migration runs at a time: adding or removing a shard waits until the running one ends. */
+	public synchronized void requireNoMigration() {
+		if (previousRing != null) {
+			throw new ValidationException("A migration for shard " + membership.migratingShard().orElse("?")
+					+ " is running; add or remove a shard after it ends");
+		}
 	}
 
 	public String shardIdFor(PrimaryKey key) {
@@ -132,12 +151,26 @@ public class ShardRegistryService {
 		return replicaSetOf(shardIdFor(key));
 	}
 
-	public void endMigration() {
+	/**
+	 * Ends the running migration (the switch-over): the old ring is dropped, so requests go only to the owners on the
+	 * current ring. The replicas of a shard that was removed are forgotten now, since its records were copied.
+	 */
+	public synchronized void endMigration() {
+		HashRing previous = previousRing;
 		previousRing = null;
 		membership.migrationEnded();
+		if (previous == null) {
+			return;
+		}
+		for (String shardId : previous.shards()) {
+			if (!ring.shards().contains(shardId)) {
+				replicaSets.remove(shardId);
+				log.info("The records of removed shard {} are copied; its replicas are forgotten", shardId);
+			}
+		}
 	}
 
-	/** The shard whose records are being copied to it, when a migration runs. */
+	/** The shard being added or removed, while its migration runs. */
 	public Optional<String> migratingShard() {
 		return previousRing == null ? Optional.empty() : membership.migratingShard();
 	}

@@ -28,6 +28,7 @@ import com.margosha.node.coordinator.replica.ReplicaSet;
 import com.margosha.node.coordinator.ring.RingMembership;
 import com.margosha.node.data.FakeReplica;
 import com.margosha.node.data.TestData;
+import com.margosha.ring.MovedRange;
 import com.margosha.ring.RingSettings;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
@@ -314,18 +315,53 @@ class ShardRegistryServiceTest {
 	}
 
 	@Test
-	void removedShardLeavesRingAndItsReplicasAreForgotten() {
+	void removedShardLeavesRingButKeepsItsReplicasWhileItsRecordsMove() {
 		// Arrange
 		registry.register(LEADER_A);
 		registry.register(LEADER_B);
 
 		// Act
-		registry.removeShard(SHARD_B);
+		List<MovedRange> moved = registry.removeShard(SHARD_B);
 
 		// Assert
 		assertThat(registry.shards()).containsExactly(SHARD_A);
-		assertThat(registry.replicaSet(SHARD_B)).isEmpty();
 		assertThat(userKeys(100)).allSatisfy(key -> assertThat(registry.shardIdFor(key)).isEqualTo(SHARD_A));
+		assertThat(moved).isNotEmpty().allSatisfy(range -> {
+			assertThat(range.fromShard()).isEqualTo(SHARD_B);
+			assertThat(range.toShard()).isEqualTo(SHARD_A);
+		});
+		assertThat(registry.replicaSet(SHARD_B)).isPresent();
+	}
+
+	@Test
+	void removedShardsReplicasAreForgottenWhenMigrationEnds() {
+		// Arrange
+		registry.register(LEADER_A);
+		registry.register(LEADER_B);
+		registry.removeShard(SHARD_B);
+
+		// Act
+		registry.endMigration();
+
+		// Assert
+		assertThat(registry.replicaSet(SHARD_B)).isEmpty();
+		assertThat(registry.replicaSet(SHARD_A)).isPresent();
+	}
+
+	@Test
+	void addingShardWhileMigrationRunsIsRefused() {
+		// Arrange
+		registry.register(LEADER_A);
+		registry.register(LEADER_B);
+		registry.removeShard(SHARD_B);
+
+		// Act
+		Throwable thrown = catchThrowable(() -> registry.addShard(SHARD_B));
+
+		// Assert
+		assertThat(thrown).isInstanceOf(ValidationException.class)
+				.hasMessage("A migration for shard shard-b is running; add or remove a shard after it ends");
+		assertThat(registry.shards()).containsExactly(SHARD_A);
 	}
 
 	@Test
@@ -364,6 +400,7 @@ class ShardRegistryServiceTest {
 		registry.register(LEADER_A);
 		registry.register(LEADER_B);
 		registry.removeShard(SHARD_B);
+		registry.endMigration();
 		registry.register(LEADER_B);
 
 		// Act

@@ -4,7 +4,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -22,10 +24,10 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Starts the migration when a shard is added. The ring switches at once, and the coordinator only tells
- * the new owner's leader which ranges to pull and from which old owner's leader. The records do not pass through the
- * coordinator. It then checks the pull at a fixed interval, and when it is done, ends the migration: from then on
- * requests go only to the new owner, and the old copies are never read again (the switch-over).
+ * Moves records when a shard is added or removed. The ring switches at once, and the coordinator only
+ * tells each new owner's leader which ranges to pull and from which old owner's leader. The records do not pass
+ * through the coordinator. It then checks the pulls at a fixed interval, and when they are all done, ends the
+ * migration: from then on requests go only to the new owners, and the old copies are never read again.
  */
 @Slf4j
 public class MigrationService implements AutoCloseable {
@@ -45,12 +47,18 @@ public class MigrationService implements AutoCloseable {
 		this.shardRegistryService = shardRegistryService;
 		this.connect = connect;
 		this.checkInterval = checkInterval;
-		shardRegistryService.migratingShard().ifPresent(this::checkLater);
+		if (shardRegistryService.migratingShard().isPresent()) {
+			checkLater();
+		}
 	}
 
+	/** Clears the shard's old data, puts it in the ring, and has it pull the records it now owns. */
 	public void addShard(@NonNull String shardId) {
 		boolean joins = !shardRegistryService.shards().contains(shardId);
 		boolean hasLeader = shardRegistryService.replicaCount(shardId, ReplicaRole.LEADER) > 0;
+		if (joins) {
+			shardRegistryService.requireNoMigration();
+		}
 		if (joins && hasLeader) {
 			clearData(shardId);
 		}
@@ -58,12 +66,17 @@ public class MigrationService implements AutoCloseable {
 		if (!joins) {
 			return;
 		}
-		if (moved.isEmpty()) {
-			shardRegistryService.endMigration();
+		start(moved);
+	}
+
+	/** Takes the shard out of the ring, and has the shards that now own its records pull them from it. */
+	public void removeShard(@NonNull String shardId) {
+		boolean leaves = shardRegistryService.shards().contains(shardId);
+		List<MovedRange> moved = shardRegistryService.removeShard(shardId);
+		if (!leaves) {
 			return;
 		}
-		startPulls(shardId, moved);
-		checkLater(shardId);
+		start(moved);
 	}
 
 	@Override
@@ -71,40 +84,72 @@ public class MigrationService implements AutoCloseable {
 		scheduler.shutdownNow();
 	}
 
-	/** Tells the new owner's leader to pull, from each old owner's leader, the ranges that moved from it. */
-	private void startPulls(String shardId, List<MovedRange> moved) {
-		Map<String, List<HashRange>> rangesByOldOwner = new TreeMap<>();
-		moved.forEach(range -> rangesByOldOwner.computeIfAbsent(range.fromShard(), owner -> new ArrayList<>())
-				.add(new HashRange(range.start(), range.end())));
-		String newLeader = leaderAddress(shardId);
-		rangesByOldOwner.forEach((oldOwner, ranges) -> {
-			String oldLeader = leaderAddress(oldOwner);
-			connect.apply(newLeader).startPull(new PullRequest(oldLeader, ranges));
-			log.info("Shard {} pulls {} ranges from shard {} at {}", shardId, ranges.size(), oldOwner, oldLeader);
+	private void start(List<MovedRange> moved) {
+		if (moved.isEmpty()) {
+			shardRegistryService.endMigration();
+			return;
+		}
+		startPulls(moved);
+		checkLater();
+	}
+
+	/** Tells each new owner's leader to pull, from each old owner's leader, the ranges that moved between them. */
+	private void startPulls(List<MovedRange> moved) {
+		Map<String, Map<String, List<HashRange>>> rangesByNewAndOldOwner = new TreeMap<>();
+		for (MovedRange range : moved) {
+			rangesByNewAndOldOwner.computeIfAbsent(range.toShard(), newOwner -> new TreeMap<>())
+					.computeIfAbsent(range.fromShard(), oldOwner -> new ArrayList<>())
+					.add(new HashRange(range.start(), range.end()));
+		}
+		rangesByNewAndOldOwner.forEach((newOwner, rangesByOldOwner) -> {
+			String newLeader = leaderAddress(newOwner);
+			rangesByOldOwner.forEach((oldOwner, ranges) -> {
+				String oldLeader = leaderAddress(oldOwner);
+				connect.apply(newLeader).startPull(new PullRequest(oldLeader, ranges));
+				log.info("Shard {} pulls {} ranges from shard {} at {}", newOwner, ranges.size(), oldOwner, oldLeader);
+			});
 		});
 	}
 
-	private void checkLater(String shardId) {
-		scheduler.schedule(() -> check(shardId), checkInterval.toMillis(), TimeUnit.MILLISECONDS);
+	private void checkLater() {
+		scheduler.schedule(this::check, checkInterval.toMillis(), TimeUnit.MILLISECONDS);
 	}
 
-	private void check(String shardId) {
+	/**
+	 * Looks at the pull of every shard that receives records. When they are all done, the migration ends. A leader
+	 * that is not pulling (it restarted and lost the job) starts its copy again from the beginning. Records
+	 * copied twice are ignored, because a copy that is not newer is not stored. Leaders' addresses are looked up each
+	 * time, because after a coordinator restart the replicas register again.
+	 */
+	private void check() {
+		List<MovedRange> moved = shardRegistryService.movedRanges();
+		if (moved.isEmpty()) {
+			return;
+		}
 		try {
-			PullStatus.State state = connect.apply(leaderAddress(shardId)).pullStatus().state();
-			if (state == PullStatus.State.DONE) {
+			Set<String> newOwners = new TreeSet<>();
+			moved.forEach(range -> newOwners.add(range.toShard()));
+			boolean allDone = true;
+			for (String newOwner : newOwners) {
+				PullStatus.State state = connect.apply(leaderAddress(newOwner)).pullStatus().state();
+				if (state == PullStatus.State.DONE) {
+					continue;
+				}
+				allDone = false;
+				if (state == PullStatus.State.IDLE) {
+					log.info("Shard {} is not pulling its records; starting the copy again from the beginning", newOwner);
+					startPulls(moved.stream().filter(range -> range.toShard().equals(newOwner)).toList());
+				}
+			}
+			if (allDone) {
 				shardRegistryService.endMigration();
-				log.info("The records of shard {} are copied; requests now go only to their new owner", shardId);
+				log.info("Every moved record is copied; requests now go only to the shards that own them");
 				return;
 			}
-			if (state == PullStatus.State.IDLE) {
-				log.info("Shard {} is not pulling its records; starting the copy again from the beginning", shardId);
-				startPulls(shardId, shardRegistryService.movedRanges());
-			}
 		} catch (RuntimeException e) {
-			log.warn("Could not check the migration to shard {}, trying again in {}: {}", shardId, checkInterval,
-					e.getMessage());
+			log.warn("Could not check the migration, trying again in {}: {}", checkInterval, e.getMessage());
 		}
-		checkLater(shardId);
+		checkLater();
 	}
 
 	private void clearData(String shardId) {

@@ -65,7 +65,8 @@ class MigrationTest {
 	@Test
 	void shardAddedAgainHoldsNoRecordFromItsLastTimeInRing() {
 		// Arrange
-		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B);
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms");
 				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
 				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
 			await().atMost(WAIT).until(() -> shardA.coordinatorRegistration().isRegistered()
@@ -73,10 +74,11 @@ class MigrationTest {
 			CoordinatorClient client = coordinator.client();
 			client.registerTable(usersTable(users));
 			client.addShardToRing(SHARD_B);
-			await().atMost(WAIT).until(() -> shardB.shardClient().pullStatus().state() == PullStatus.State.DONE);
+			await().atMost(WAIT).until(() -> coordinator.shardRegistry().migratingShard().isEmpty());
 			userKeys(50).forEach(key -> client.createRecord(users, user(key)));
 			long heldInFirstTime = shardB.replica().recordCount();
 			client.removeShardFromRing(SHARD_B);
+			await().atMost(WAIT).until(() -> coordinator.shardRegistry().migratingShard().isEmpty());
 			await().atMost(WAIT).until(() -> coordinator.shardRegistry().replicaCount(SHARD_B, ReplicaRole.LEADER) == 1);
 
 			// Act
@@ -160,6 +162,29 @@ class MigrationTest {
 						.isEqualTo(user(key)));
 				assertThat(shardB.replica().recordCount()).isEqualTo(moved.size());
 			}
+		}
+	}
+
+	@Test
+	void removingShardKeepsEveryRecordReadable() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms");
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
+			List<PrimaryKey> keys = userKeys(40);
+			loadAndSwitchOver(coordinator, shardA, shardB, keys.subList(0, 20));
+			keys.subList(20, 40).forEach(key -> coordinator.client().createRecord(users, user(key)));
+
+			// Act
+			coordinator.client().removeShardFromRing(SHARD_B);
+			await().atMost(WAIT).until(() -> coordinator.shardRegistry().migratingShard().isEmpty());
+
+			// Assert
+			assertThat(coordinator.shardRegistry().shards()).containsExactly(SHARD_A);
+			assertThat(keys).allSatisfy(key -> assertThat(coordinator.client().readRecord(users, key))
+					.isEqualTo(user(key)));
+			assertThat(shardA.replica().recordCount()).isEqualTo(keys.size());
 		}
 	}
 
