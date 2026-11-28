@@ -69,11 +69,12 @@ public class CoordinatorConfig {
 	@Bean(destroyMethod = "close")
 	@ConditionalOnProperty(name = "margosha.mode", havingValue = "SHARDED")
 	public MigrationService migrationService(ShardRegistryService shardRegistryService,
-											 CoordinatorProperties coordinatorProperties) {
+											 CoordinatorProperties coordinatorProperties,
+											 MeterRegistry meterRegistry) {
 		Duration timeout = coordinatorProperties.shard().timeout();
 		return new MigrationService(shardRegistryService,
 				address -> new ShardClient(RestClientBuilder.withTimeout(timeout), address),
-				coordinatorProperties.migration().checkInterval());
+				coordinatorProperties.migration().checkInterval(), meterRegistry);
 	}
 
 	@Bean(destroyMethod = "close")

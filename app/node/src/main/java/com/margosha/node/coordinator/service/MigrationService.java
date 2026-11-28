@@ -1,9 +1,11 @@
 package com.margosha.node.coordinator.service;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -14,12 +16,15 @@ import java.util.function.Function;
 
 import com.margosha.api.client.ShardClient;
 import com.margosha.api.model.HashRange;
+import com.margosha.api.model.MigrationStatus;
 import com.margosha.api.model.PullRequest;
 import com.margosha.api.model.PullStatus;
 import com.margosha.api.model.ReplicaRole;
+import com.margosha.node.common.metrics.ClusterMetrics;
 import com.margosha.node.coordinator.replica.ReplicaClient;
 import com.margosha.node.coordinator.replica.ReplicaSet;
 import com.margosha.ring.MovedRange;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,18 +47,32 @@ public class MigrationService implements AutoCloseable {
 	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(
 			Thread.ofPlatform().name("migration-check").daemon().factory());
 
+	/** Written only under this object's lock. Read without the lock by the status endpoint and the metrics. */
+	private volatile MigrationStatus status = MigrationStatus.none();
+
+	/** When the last migration completed. Read and written only under this object's lock. */
+	private Instant completedAt;
+
 	public MigrationService(@NonNull ShardRegistryService shardRegistryService,
-			@NonNull Function<String, ShardClient> connect, @NonNull Duration checkInterval) {
+			@NonNull Function<String, ShardClient> connect, @NonNull Duration checkInterval,
+			@NonNull MeterRegistry meterRegistry) {
 		this.shardRegistryService = shardRegistryService;
 		this.connect = connect;
 		this.checkInterval = checkInterval;
-		if (shardRegistryService.migratingShard().isPresent()) {
+		ClusterMetrics.registerMigration(meterRegistry, this::status);
+		Optional<String> migrating = shardRegistryService.migratingShard();
+		if (migrating.isPresent()) {
+			status = new MigrationStatus(true, migrating.get(), 0, 0, null);
 			checkLater();
 		}
 	}
 
+	public MigrationStatus status() {
+		return status;
+	}
+
 	/** Clears the shard's old data, puts it in the ring, and has it pull the records it now owns. */
-	public void addShard(@NonNull String shardId) {
+	public synchronized void addShard(@NonNull String shardId) {
 		boolean joins = !shardRegistryService.shards().contains(shardId);
 		boolean hasLeader = shardRegistryService.replicaCount(shardId, ReplicaRole.LEADER) > 0;
 		if (joins) {
@@ -66,17 +85,17 @@ public class MigrationService implements AutoCloseable {
 		if (!joins) {
 			return;
 		}
-		start(moved);
+		start(shardId, moved);
 	}
 
 	/** Takes the shard out of the ring, and has the shards that now own its records pull them from it. */
-	public void removeShard(@NonNull String shardId) {
+	public synchronized void removeShard(@NonNull String shardId) {
 		boolean leaves = shardRegistryService.shards().contains(shardId);
 		List<MovedRange> moved = shardRegistryService.removeShard(shardId);
 		if (!leaves) {
 			return;
 		}
-		start(moved);
+		start(shardId, moved);
 	}
 
 	@Override
@@ -84,11 +103,12 @@ public class MigrationService implements AutoCloseable {
 		scheduler.shutdownNow();
 	}
 
-	private void start(List<MovedRange> moved) {
+	private void start(String shardId, List<MovedRange> moved) {
 		if (moved.isEmpty()) {
-			shardRegistryService.endMigration();
+			finish(shardId, 0);
 			return;
 		}
+		status = new MigrationStatus(true, shardId, 0, 0, completedAt);
 		startPulls(moved);
 		checkLater();
 	}
@@ -116,40 +136,58 @@ public class MigrationService implements AutoCloseable {
 	}
 
 	/**
-	 * Looks at the pull of every shard that receives records. When they are all done, the migration ends. A leader
-	 * that is not pulling (it restarted and lost the job) starts its copy again from the beginning. Records
-	 * copied twice are ignored, because a copy that is not newer is not stored. Leaders' addresses are looked up each
-	 * time, because after a coordinator restart the replicas register again.
+	 * Looks at the pull of every shard that receives records, and keeps the records copied and left for the status.
+	 * When they are all done, the migration ends. A leader that is not pulling (it restarted and lost the job) starts
+	 * its copy again from the beginning. Records copied twice are ignored, because a copy that is not newer is not
+	 * stored. Leaders' addresses are looked up each time, because after a coordinator restart the replicas register
+	 * again.
 	 */
 	private void check() {
 		List<MovedRange> moved = shardRegistryService.movedRanges();
-		if (moved.isEmpty()) {
+		Optional<String> migrating = shardRegistryService.migratingShard();
+		if (moved.isEmpty() || migrating.isEmpty()) {
 			return;
 		}
+		String shardId = migrating.get();
 		try {
 			Set<String> newOwners = new TreeSet<>();
 			moved.forEach(range -> newOwners.add(range.toShard()));
 			boolean allDone = true;
+			long copied = 0;
+			long left = 0;
 			for (String newOwner : newOwners) {
-				PullStatus.State state = connect.apply(leaderAddress(newOwner)).pullStatus().state();
-				if (state == PullStatus.State.DONE) {
+				PullStatus pull = connect.apply(leaderAddress(newOwner)).pullStatus();
+				copied += pull.copied();
+				left += pull.left();
+				if (pull.state() == PullStatus.State.DONE) {
 					continue;
 				}
 				allDone = false;
-				if (state == PullStatus.State.IDLE) {
+				if (pull.state() == PullStatus.State.IDLE) {
 					log.info("Shard {} is not pulling its records; starting the copy again from the beginning", newOwner);
 					startPulls(moved.stream().filter(range -> range.toShard().equals(newOwner)).toList());
 				}
 			}
 			if (allDone) {
-				shardRegistryService.endMigration();
-				log.info("Every moved record is copied; requests now go only to the shards that own them");
+				finish(shardId, copied);
+				log.info("Every moved record is copied ({}); requests now go only to the shards that own them", copied);
 				return;
 			}
+			progress(shardId, copied, left);
 		} catch (RuntimeException e) {
 			log.warn("Could not check the migration, trying again in {}: {}", checkInterval, e.getMessage());
 		}
 		checkLater();
+	}
+
+	private synchronized void finish(String shardId, long copied) {
+		shardRegistryService.endMigration();
+		completedAt = Instant.now();
+		status = new MigrationStatus(false, shardId, copied, 0, completedAt);
+	}
+
+	private synchronized void progress(String shardId, long copied, long left) {
+		status = new MigrationStatus(true, shardId, copied, left, completedAt);
 	}
 
 	private void clearData(String shardId) {

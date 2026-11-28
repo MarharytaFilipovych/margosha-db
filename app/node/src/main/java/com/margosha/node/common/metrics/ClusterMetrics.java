@@ -1,5 +1,8 @@
 package com.margosha.node.common.metrics;
 
+import java.util.function.Supplier;
+
+import com.margosha.api.model.MigrationStatus;
 import com.margosha.api.model.ReplicaRole;
 import com.margosha.node.coordinator.service.ShardRegistryService;
 import com.margosha.node.shard.replication.storage.ReplicaStorage;
@@ -11,8 +14,33 @@ public final class ClusterMetrics {
 	public static final String REPLICAS = "margosha.cluster.replicas";
 	public static final String RECORDS = "margosha.replica.records";
 	public static final String UP = "margosha.replica.up";
+	public static final String MIGRATION_RUNNING = "margosha.migration.running";
+	public static final String MIGRATION_COPIED = "margosha.migration.copied";
+	public static final String MIGRATION_LEFT = "margosha.migration.left";
 
 	private ClusterMetrics() { }
+
+	public static void registerMigration(MeterRegistry registry, Supplier<MigrationStatus> status) {
+		Gauge.builder(MIGRATION_RUNNING, status, s -> runningValue(s.get()))
+				.description("1 while records move to a shard that was added or away from one that was removed, 0 otherwise")
+				.strongReference(true)
+				.register(registry);
+		Gauge.builder(MIGRATION_COPIED, status, s -> s.get().copied())
+				.description("Records copied so far by the running or last migration")
+				.strongReference(true)
+				.register(registry);
+		Gauge.builder(MIGRATION_LEFT, status, s -> s.get().left())
+				.description("Records the running migration still has to copy")
+				.strongReference(true)
+				.register(registry);
+	}
+
+	private static double runningValue(MigrationStatus status) {
+		if (status.running()) {
+			return 1;
+		}
+		return 0;
+	}
 
 	public static void registerShard(MeterRegistry registry, ShardRegistryService shardRegistryService, String shardId) {
 		for (ReplicaRole role : ReplicaRole.values()) {

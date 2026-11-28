@@ -50,11 +50,13 @@ public class RecordCopyService {
 		}
 	}
 
+	/** One page of the records of the ranges after the given log position, and how many of them are left after it. */
 	public RecordPage list(@NonNull RecordRangesRequest request) {
-		List<LogEntry> records = storage.recordsAfter(request.after(), request.limit() + 1,
+		List<LogEntry> records = storage.recordsAfter(request.after(), Integer.MAX_VALUE,
 				key -> inRanges(request.ranges(), hashing.hash(RoutingKeys.of(key))));
-		boolean more = records.size() > request.limit();
-		return new RecordPage(records.stream().limit(request.limit()).map(LogEntry::toReplicationEntry).toList(), more);
+		List<ReplicationEntry> page = records.stream().limit(request.limit()).map(LogEntry::toReplicationEntry).toList();
+		long left = records.size() - page.size();
+		return new RecordPage(page, left > 0, left);
 	}
 
 	public CopyResult store(@NonNull List<ReplicationEntry> records) {

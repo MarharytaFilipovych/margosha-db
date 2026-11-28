@@ -22,9 +22,11 @@ import java.util.List;
 import com.margosha.api.client.CoordinatorClient;
 import com.margosha.api.exception.ApiException;
 import com.margosha.api.model.ErrorCode;
+import com.margosha.api.model.MigrationStatus;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.PullStatus;
 import com.margosha.api.model.ReplicaRole;
+import com.margosha.node.common.metrics.ClusterMetrics;
 import com.margosha.node.data.InProcessNode;
 import org.junit.jupiter.api.Test;
 
@@ -186,6 +188,64 @@ class MigrationTest {
 					.isEqualTo(user(key)));
 			assertThat(shardA.replica().recordCount()).isEqualTo(keys.size());
 		}
+	}
+
+	@Test
+	void statusDuringMigrationShowsShardAndRecordsCopiedAndLeft() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms");
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address(),
+						"--margosha.migration.page-size=1", "--margosha.migration.pause=300ms")) {
+			await().atMost(WAIT).until(() -> shardA.coordinatorRegistration().isRegistered()
+					&& shardB.coordinatorRegistration().isRegistered());
+			CoordinatorClient client = coordinator.client();
+			client.registerTable(usersTable(users));
+			List<PrimaryKey> keys = userKeys(20);
+			keys.forEach(key -> shardA.storage().create(users, key, userAttributes(key)));
+			client.addShardToRing(SHARD_B);
+			long moved = keys.stream().filter(key -> coordinator.shardRegistry().shardIdFor(key).equals(SHARD_B)).count();
+
+			// Act
+			MigrationStatus status = await().atMost(WAIT)
+					.until(client::migrationStatus, current -> current.copied() >= 1 && current.left() >= 1);
+
+			// Assert
+			assertThat(status.running()).isTrue();
+			assertThat(status.shardId()).isEqualTo(SHARD_B);
+			assertThat(status.copied() + status.left()).isEqualTo(moved);
+			assertThat(gauge(coordinator, ClusterMetrics.MIGRATION_RUNNING)).isEqualTo(1.0);
+		}
+	}
+
+	@Test
+	void statusAfterMigrationShowsWhenItCompletedAndNothingLeft() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms");
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
+			List<PrimaryKey> moved = loadAndSwitchOver(coordinator, shardA, shardB, userKeys(20));
+
+			// Act
+			MigrationStatus status = await().atMost(WAIT)
+					.until(coordinator.client()::migrationStatus, current -> !current.running());
+
+			// Assert
+			assertThat(status.running()).isFalse();
+			assertThat(status.shardId()).isEqualTo(SHARD_B);
+			assertThat(status.copied()).isEqualTo(moved.size());
+			assertThat(status.left()).isZero();
+			assertThat(status.completedAt()).isNotNull();
+			assertThat(gauge(coordinator, ClusterMetrics.MIGRATION_RUNNING)).isZero();
+			assertThat(gauge(coordinator, ClusterMetrics.MIGRATION_COPIED)).isEqualTo(moved.size());
+			assertThat(gauge(coordinator, ClusterMetrics.MIGRATION_LEFT)).isZero();
+		}
+	}
+
+	private static double gauge(InProcessNode node, String name) {
+		return node.meterRegistry().get(name).gauge().value();
 	}
 
 	private List<PrimaryKey> loadAndSwitchOver(InProcessNode coordinator, InProcessNode shardA, InProcessNode shardB,

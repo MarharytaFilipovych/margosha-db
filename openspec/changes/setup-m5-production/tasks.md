@@ -33,7 +33,7 @@
 - [x] Switch-over and old copies as ADR 0025 decides. Verify a test that after the switch-over a deleted key does not come back from the old shard
 - [x] Migration after a coordinator restart as ADR 0025 decides. Verify a test that restarts the coordinator in the middle and ends with every record readable and none duplicated
 - [x] Shard removal through the same job. Verify an in-process test that removing `shard-b` from 2 shards keeps every record readable
-- [ ] Migration status endpoint and metrics (running, shard, copied, left). Verify a test of the values during and after a migration
+- [x] Migration status endpoint and metrics (running, shard, copied, left). Verify a test of the values during and after a migration
 - [ ] Document the new internal endpoints in `openapi.yaml`. Verify `OpenApiSpecTest` passes
 - [ ] Write `m5/rebalancing.md`: how a migration runs, with a sequence diagram of reads and writes during the copy, in simple words. Verify its steps match the tests
 
