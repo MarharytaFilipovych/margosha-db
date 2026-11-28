@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.margosha.api.model.Attributes;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.ReplicaMetrics;
+import com.margosha.api.model.ReplicationEntry;
 import com.margosha.api.model.ShardRegistration;
 import com.margosha.node.coordinator.exception.ShardUnavailableException;
 import com.margosha.node.coordinator.model.ReplicaAnswer;
@@ -90,6 +91,11 @@ public final class FakeReplica implements ReplicaClient {
 	@Override
 	public ReplicaMetrics metrics() {
 		return new ReplicaMetrics(List.of());
+	}
+
+	@Override
+	public void storeCopies(List<ReplicationEntry> records) {
+		records.forEach(record -> write("copy " + record.partitionKey()));
 	}
 
 	private synchronized void write(String write) {

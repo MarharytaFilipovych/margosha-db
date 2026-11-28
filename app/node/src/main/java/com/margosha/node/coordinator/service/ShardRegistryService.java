@@ -37,6 +37,9 @@ public class ShardRegistryService {
 
 	private final Map<String, ReplicaSet> replicaSets = new ConcurrentHashMap<>();
 
+	/** The ring as it was before the last shard was added, kept while that shard's records are copied; else null. */
+	private volatile HashRing previousRing;
+
 	public ShardRegistryService(HashRing ring, Function<ShardRegistration, ReplicaClient> connect) {
 		this(ring, connect, ReplicaSet.DEFAULT_SKIP_AFTER_FAILURE, Integer.MAX_VALUE);
 	}
@@ -96,6 +99,7 @@ public class ShardRegistryService {
 		}
 		HashRing before = ring.copy();
 		joinRing(shardId);
+		previousRing = before;
 		log.info("Shard {} is added to the ring, which now holds {}", shardId, ring.shards());
 		return HashRing.movedRanges(before, ring);
 	}
@@ -119,12 +123,25 @@ public class ShardRegistryService {
 	}
 
 	public ReplicaSet replicaSetFor(PrimaryKey key) {
-		String shardId = shardIdFor(key);
-		ReplicaSet replicaSet = replicaSets.get(shardId);
-		if (replicaSet == null) {
-			throw ShardUnavailableException.noReplicas(shardId);
+		return replicaSetOf(shardIdFor(key));
+	}
+
+	public Optional<String> oldOwnerFor(PrimaryKey key) {
+		HashRing previous = previousRing;
+		if (previous == null) {
+			return Optional.empty();
 		}
-		return replicaSet;
+		String routingKey = RoutingKeys.of(key);
+		String oldOwner = previous.shardFor(routingKey).orElse(null);
+		String owner = ring.shardFor(routingKey).orElse(null);
+		if (oldOwner == null || oldOwner.equals(owner)) {
+			return Optional.empty();
+		}
+		return Optional.of(oldOwner);
+	}
+
+	public ReplicaSet replicaSetOf(String shardId) {
+		return replicaSet(shardId).orElseThrow(() -> ShardUnavailableException.noReplicas(shardId));
 	}
 
 	public Optional<ReplicaSet> replicaSet(String shardId) {

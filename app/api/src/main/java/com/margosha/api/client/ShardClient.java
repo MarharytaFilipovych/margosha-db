@@ -100,8 +100,8 @@ public class ShardClient {
         return calls.call(HttpMethod.POST, uri(MIGRATION_COPIES), records, CopyResult.class);
     }
 
-    public PullStatus startPull(PullRequest request) {
-        return calls.call(HttpMethod.POST, uri(MIGRATION_PULL), request, PullStatus.class);
+    public void startPull(PullRequest request) {
+        calls.call(HttpMethod.POST, uri(MIGRATION_PULL), request, Void.class);
     }
 
     public PullStatus pullStatus() {

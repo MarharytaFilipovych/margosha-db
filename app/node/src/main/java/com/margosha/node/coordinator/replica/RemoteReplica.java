@@ -1,6 +1,7 @@
 package com.margosha.node.coordinator.replica;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Supplier;
 
 import com.margosha.api.client.ShardClient;
@@ -12,6 +13,7 @@ import com.margosha.api.model.RecordVersion;
 import com.margosha.api.model.ReplicaExists;
 import com.margosha.api.model.ReplicaMetrics;
 import com.margosha.api.model.ReplicaRecord;
+import com.margosha.api.model.ReplicationEntry;
 import com.margosha.api.model.ShardRegistration;
 import com.margosha.api.util.RestClientBuilder;
 import com.margosha.node.common.exception.RecordAlreadyExistsException;
@@ -82,6 +84,20 @@ public class RemoteReplica implements ReplicaClient {
 			return client.metrics();
 		} catch (ResourceAccessException e) {
 			throw ShardUnavailableException.didNotAnswer(registration.shardId(), registration.replicaId());
+		}
+	}
+
+	@Override
+	public void storeCopies(List<ReplicationEntry> records) {
+		try {
+			client.storeCopies(records);
+		} catch (ResourceAccessException e) {
+			throw ShardUnavailableException.didNotAnswer(registration.shardId(), registration.replicaId());
+		} catch (ApiException e) {
+			if (e.code() == ErrorCode.SHARD_UNAVAILABLE) {
+				throw new ShardUnavailableException(e.error().message());
+			}
+			throw e;
 		}
 	}
 

@@ -55,8 +55,10 @@ public final class InProcessNode implements AutoCloseable {
 		return startShard(shardId, List.of());
 	}
 
-	public static InProcessNode shardRegisteringWith(String shardId, String coordinatorUrl) {
-		return startShard(shardId, registeringWith(coordinatorUrl));
+	public static InProcessNode shardRegisteringWith(String shardId, String coordinatorUrl, String... extraArgs) {
+		List<String> args = new ArrayList<>(Arrays.asList(registeringWith(coordinatorUrl)));
+		args.addAll(Arrays.asList(extraArgs));
+		return startShard(shardId, args);
 	}
 
 	/** A coordinator in single mode: records kept in its memory, no shards. */
