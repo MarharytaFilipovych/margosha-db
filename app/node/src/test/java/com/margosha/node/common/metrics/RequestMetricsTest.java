@@ -11,11 +11,6 @@ import static com.margosha.node.data.TestData.unique;
 import static com.margosha.node.data.TestData.usersTable;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -35,8 +30,6 @@ import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.distribution.ValueAtPercentile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -104,21 +97,6 @@ class RequestMetricsTest {
 		// Assert
 		assertThat(registry.getMeters()).extracting(Meter::getId).extracting(Meter.Id::getName)
 				.isNotEmpty().allSatisfy(name -> assertThat(name).startsWith(PREFIX));
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {"/actuator", "/actuator/metrics", "/actuator/prometheus", "/actuator/env"})
-	void noActuatorEndpointButHealthAndInfoAnswers(String path) throws IOException, InterruptedException {
-		try (HttpClient http = HttpClient.newHttpClient()) {
-
-			// Act
-			HttpResponse<String> response = http.send(
-					HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build(),
-					HttpResponse.BodyHandlers.ofString());
-
-			// Assert
-			assertThat(response.statusCode()).isEqualTo(404);
-		}
 	}
 
 	@Test

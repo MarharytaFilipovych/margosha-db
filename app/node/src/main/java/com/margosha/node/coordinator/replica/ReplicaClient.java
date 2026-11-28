@@ -26,4 +26,6 @@ public interface ReplicaClient {
 	ReplicaMetrics metrics();
 
 	void storeCopies(List<ReplicationEntry> records);
+
+	void clearData();
 }

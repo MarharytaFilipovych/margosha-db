@@ -162,6 +162,21 @@ public final class ReplicaStorage implements AutoCloseable {
 				.toList();
 	}
 
+	public void clear() {
+		synchronized (writeLock) {
+			replicationLog.clear();
+			tables.clear();
+			recordCount.set(0);
+			try {
+				Files.deleteIfExists(idFile);
+			} catch (IOException e) {
+				throw new UncheckedIOException("Cannot delete the log ID file " + idFile, e);
+			}
+			logId = null;
+			log.info("Cleared every record and the replication log of replica {}", replicaId);
+		}
+	}
+
 	public List<LogEntry> entriesAfter(long position, int maxEntries) {
 		return replicationLog.readAfter(position, maxEntries);
 	}

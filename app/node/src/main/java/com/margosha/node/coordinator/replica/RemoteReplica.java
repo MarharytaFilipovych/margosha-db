@@ -101,6 +101,15 @@ public class RemoteReplica implements ReplicaClient {
 		}
 	}
 
+	@Override
+	public void clearData() {
+		try {
+			client.clearData();
+		} catch (ResourceAccessException e) {
+			throw ShardUnavailableException.didNotAnswer(registration.shardId(), registration.replicaId());
+		}
+	}
+
 	private <T> T call(String table, PrimaryKey key, Supplier<T> request) {
 		try {
 			return request.get();

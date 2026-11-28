@@ -98,6 +98,11 @@ public final class FakeReplica implements ReplicaClient {
 		records.forEach(record -> write("copy " + record.partitionKey()));
 	}
 
+	@Override
+	public void clearData() {
+		write("clear");
+	}
+
 	private synchronized void write(String write) {
 		failIfDown();
 		writes.add(write);

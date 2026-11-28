@@ -193,6 +193,29 @@ class RecordCopyControllerTest {
 		}
 	}
 
+	@Test
+	void clearedLeaderAndFollowerStartAgainFromEmptyLog() {
+		// Arrange
+		try (InProcessNode leader = leader(SHARD_A, leaderDir);
+				InProcessNode follower = follower(SHARD_A, SHARD_A + "-2", followerDir, leader)) {
+			userKeys(5).forEach(key -> leader.shardClient().createRecord(users, key, userAttributes(key)));
+			eventually(CATCH_UP, () -> assertThat(follower.replica().lastVersion()).isEqualTo(5));
+			leader.shardClient().clearData();
+			follower.shardClient().clearData();
+
+			// Act
+			leader.shardClient().createRecord(users, USER_42, ANN_ATTRIBUTES);
+
+			// Assert
+			assertThat(leader.replica().recordCount()).isEqualTo(1);
+			eventually(CATCH_UP, () -> {
+				assertThat(follower.replica().recordCount()).isEqualTo(1);
+				assertThat(follower.replica().entriesAfter(0, 10)).isEqualTo(leader.replica().entriesAfter(0, 10));
+				assertThat(follower.replica().logId()).isEqualTo(leader.replica().logId());
+			});
+		}
+	}
+
 	private ReplicationEntry copy(PrimaryKey key, Attributes attributes, RecordVersion version) {
 		Map<String, String> values = attributes.values();
 		return new ReplicationEntry(1, users, key.partitionKey(), key.sortKey(), values, false, version);

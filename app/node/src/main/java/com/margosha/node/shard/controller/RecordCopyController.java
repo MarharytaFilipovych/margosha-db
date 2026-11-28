@@ -1,5 +1,6 @@
 package com.margosha.node.shard.controller;
 
+import static com.margosha.api.util.PathConstants.MIGRATION_CLEAR;
 import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
 import static com.margosha.api.util.PathConstants.MIGRATION_PULL;
 import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
@@ -18,8 +19,10 @@ import com.margosha.node.shard.service.RecordCopyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -48,5 +51,11 @@ public class RecordCopyController {
 	@GetMapping(MIGRATION_PULL)
 	public PullStatus pullStatus() {
 		return recordPuller.status();
+	}
+
+	@PostMapping(MIGRATION_CLEAR)
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void clearData() {
+		recordPuller.clearData();
 	}
 }

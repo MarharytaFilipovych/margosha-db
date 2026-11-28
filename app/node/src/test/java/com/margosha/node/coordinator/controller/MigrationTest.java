@@ -17,6 +17,7 @@ import java.util.List;
 import com.margosha.api.client.CoordinatorClient;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.PullStatus;
+import com.margosha.api.model.ReplicaRole;
 import com.margosha.node.data.InProcessNode;
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +52,33 @@ class MigrationTest {
 			assertThat(shardB.replica().recordCount()).isEqualTo(ownedByB.size());
 			assertThat(shardB.shardClient().pullStatus().copied()).isEqualTo(ownedByB.size());
 			assertThat(keys).allSatisfy(key -> assertThat(client.readRecord(users, key)).isEqualTo(user(key)));
+		}
+	}
+
+	@Test
+	void shardAddedAgainHoldsNoRecordFromItsLastTimeInRing() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B);
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
+			await().atMost(WAIT).until(() -> shardA.coordinatorRegistration().isRegistered()
+					&& shardB.coordinatorRegistration().isRegistered());
+			CoordinatorClient client = coordinator.client();
+			client.registerTable(usersTable(users));
+			client.addShardToRing(SHARD_B);
+			await().atMost(WAIT).until(() -> shardB.shardClient().pullStatus().state() == PullStatus.State.DONE);
+			userKeys(50).forEach(key -> client.createRecord(users, user(key)));
+			long heldInFirstTime = shardB.replica().recordCount();
+			client.removeShardFromRing(SHARD_B);
+			await().atMost(WAIT).until(() -> coordinator.shardRegistry().replicaCount(SHARD_B, ReplicaRole.LEADER) == 1);
+
+			// Act
+			client.addShardToRing(SHARD_B);
+			await().atMost(WAIT).until(() -> shardB.shardClient().pullStatus().state() == PullStatus.State.DONE);
+
+			// Assert
+			assertThat(heldInFirstTime).isPositive();
+			assertThat(shardB.replica().recordCount()).isEqualTo(shardB.shardClient().pullStatus().stored());
 		}
 	}
 }

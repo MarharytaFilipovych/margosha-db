@@ -3,6 +3,7 @@ package com.margosha.api.client;
 import static com.margosha.api.util.ApiCallsUtil.uri;
 import static com.margosha.api.util.PathConstants.EXISTS;
 import static com.margosha.api.util.PathConstants.METRICS;
+import static com.margosha.api.util.PathConstants.MIGRATION_CLEAR;
 import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
 import static com.margosha.api.util.PathConstants.MIGRATION_PULL;
 import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
@@ -102,6 +103,10 @@ public class ShardClient {
 
     public void startPull(PullRequest request) {
         calls.call(HttpMethod.POST, uri(MIGRATION_PULL), request, Void.class);
+    }
+
+    public void clearData() {
+        calls.call(HttpMethod.POST, uri(MIGRATION_CLEAR), null, Void.class);
     }
 
     public PullStatus pullStatus() {

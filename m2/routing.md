@@ -130,13 +130,9 @@ Adding a shard to the ring moves part of the key space to it: 33.2% of 100,000 k
 with the chosen setting (`m2/ring-simulation/results.txt`; at most 45% by the `shard-routing` spec, checked in
 `ShardRoutingPropertiesTest`). No key moves between the two old shards.
 
-**M2 does not move data.** Records already stored stay on the shard that holds them. So after a shard is added:
+**In M2, data did not move.** Records already stored stayed on the shard that held them, so after a shard was added,
+the keys that moved to it read as `404 RECORD_NOT_FOUND` until they were written again. That is why the M2 deployment
+registered all shards before any data was loaded.
 
-- keys that moved to the new shard read as `404 RECORD_NOT_FOUND`, and EXISTS answers `false`;
-  the old copy is still on the old shard but is never asked for;
-- keys that did not move read as before;
-- writing a moved key again stores it on the new shard, and from then on it reads normally.
-
-This is checked in `RingChangeTest` (200 records on 2 shards, then `shard-c` is added).
-Because of this, shards are registered before data is loaded (the deployment starts all of them together), and
-rebalancing is left for a later milestone.
+**Since M5 this no longer holds.** When a shard is added, the records it now owns are copied to it in the
+background, and reads and writes keep working during the copy ([ADR 0025](../adr/0025-rebalancing-algorithm.md)).

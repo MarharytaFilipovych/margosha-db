@@ -35,7 +35,7 @@ public class ReplicationLeader implements SmartLifecycle {
 	/** When this leader added each entry (System.nanoTime), until every follower has confirmed it. */
 	private final NavigableMap<Long, Long> appendedAt = new ConcurrentSkipListMap<>();
 	/** Entries up to this log version were added before this leader started: their time is unknown. */
-	private final long lastVersionAtStart;
+	private volatile long lastVersionAtStart;
 	private final long startedAt = System.nanoTime();
 	private volatile boolean running;
 
@@ -130,6 +130,15 @@ public class ReplicationLeader implements SmartLifecycle {
 		}
 	}
 
+	public void logCleared() {
+		synchronized (monitor) {
+			followerPositions.clear();
+			appendedAt.clear();
+			lastVersionAtStart = 0;
+			monitor.notifyAll();
+		}
+	}
+
 	public Map<String, Long> followerPositions() {
 		synchronized (monitor) {
 			return Collections.unmodifiableMap(new TreeMap<>(followerPositions));
@@ -152,9 +161,13 @@ public class ReplicationLeader implements SmartLifecycle {
 		return running;
 	}
 
+	/**
+	 * Holds a fetch until the log has an entry after {@code after}, or the long-poll time is over. It also stops when
+	 * the log got shorter than {@code after}, which happens when the log is cleared while the fetch waits.
+	 */
 	private void waitForEntryAfter(long after) {
 		long deadline = System.nanoTime() + longPoll.toNanos();
-		while (running && storage.lastVersion() <= after) {
+		while (running && storage.lastVersion() == after) {
 			long remaining = deadline - System.nanoTime();
 			if (remaining <= 0 || interruptedWhileWaiting(remaining)) {
 				return;

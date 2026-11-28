@@ -97,6 +97,22 @@ public final class ReplicationLog implements AutoCloseable {
 		}
 	}
 
+	public void clear() {
+		synchronized (appendLock) {
+			try {
+				channel.truncate(0);
+				channel.force(true);
+			} catch (IOException e) {
+				throw new UncheckedIOException("Cannot empty the replication log " + file, e);
+			}
+			synchronized (indexLock) {
+				offsets = new long[1024];
+				count = 0;
+				end = 0;
+			}
+		}
+	}
+
 	public List<LogEntry> readAfter(long position, int maxEntries) {
 		if (position < 0) {
 			throw new IllegalArgumentException("position must not be negative, was " + position);

@@ -63,6 +63,16 @@ public class RecordPuller implements AutoCloseable {
 		return status();
 	}
 
+	public synchronized void clearData() {
+		if (state == State.RUNNING) {
+			throw new ValidationException("A pull is running on this replica, so its data cannot be cleared");
+		}
+		recordCopyService.clear();
+		copied.set(0);
+		stored.set(0);
+		state = State.IDLE;
+	}
+
 	public PullStatus status() {
 		return new PullStatus(state, copied.get(), stored.get());
 	}

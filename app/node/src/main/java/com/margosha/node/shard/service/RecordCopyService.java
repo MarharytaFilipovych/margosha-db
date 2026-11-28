@@ -43,6 +43,13 @@ public class RecordCopyService {
 
 	private final HashRing hashing = RingSettings.load().newRing();
 
+	public void clear() {
+		storage.clear();
+		if (leader != null) {
+			leader.logCleared();
+		}
+	}
+
 	public RecordPage list(@NonNull RecordRangesRequest request) {
 		List<LogEntry> records = storage.recordsAfter(request.after(), request.limit() + 1,
 				key -> inRanges(request.ranges(), hashing.hash(RoutingKeys.of(key))));
