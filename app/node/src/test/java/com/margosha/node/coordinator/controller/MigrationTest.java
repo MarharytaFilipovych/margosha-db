@@ -3,6 +3,7 @@ package com.margosha.node.coordinator.controller;
 import static com.margosha.node.data.TestData.SHARD_A;
 import static com.margosha.node.data.TestData.SHARD_B;
 import static com.margosha.node.data.TestData.USERS;
+import static com.margosha.node.data.TestData.apiError;
 import static com.margosha.node.data.TestData.unique;
 import static com.margosha.node.data.TestData.user;
 import static com.margosha.node.data.TestData.userAttributes;
@@ -15,6 +16,8 @@ import java.time.Duration;
 import java.util.List;
 
 import com.margosha.api.client.CoordinatorClient;
+import com.margosha.api.exception.ApiException;
+import com.margosha.api.model.ErrorCode;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.PullStatus;
 import com.margosha.api.model.ReplicaRole;
@@ -80,5 +83,59 @@ class MigrationTest {
 			assertThat(heldInFirstTime).isPositive();
 			assertThat(shardB.replica().recordCount()).isEqualTo(shardB.shardClient().pullStatus().stored());
 		}
+	}
+
+	@Test
+	void keyDeletedAfterSwitchOverDoesNotComeBackFromOldShard() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms");
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
+			List<PrimaryKey> moved = loadAndSwitchOver(coordinator, shardA, shardB, userKeys(20));
+			PrimaryKey deleted = moved.getFirst();
+
+			// Act
+			coordinator.client().deleteRecord(users, deleted);
+
+			// Assert
+			ApiException error = apiError(() -> coordinator.client().readRecord(users, deleted));
+			assertThat(error.code()).isEqualTo(ErrorCode.RECORD_NOT_FOUND);
+			assertThat(shardA.storage().exists(users, deleted)).isTrue();
+		}
+	}
+
+	@Test
+	void oldCopyIsNeverReadAfterSwitchOver() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms");
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
+			List<PrimaryKey> keys = userKeys(40);
+			loadAndSwitchOver(coordinator, shardA, shardB, keys.subList(0, 20));
+			PrimaryKey onlyOnOldShard = keys.subList(20, 40).stream()
+					.filter(key -> coordinator.shardRegistry().shardIdFor(key).equals(SHARD_B)).findFirst().orElseThrow();
+			shardA.storage().create(users, onlyOnOldShard, userAttributes(onlyOnOldShard));
+
+			// Act
+			ApiException error = apiError(() -> coordinator.client().readRecord(users, onlyOnOldShard));
+
+			// Assert
+			assertThat(error.code()).isEqualTo(ErrorCode.RECORD_NOT_FOUND);
+		}
+	}
+
+	private List<PrimaryKey> loadAndSwitchOver(InProcessNode coordinator, InProcessNode shardA, InProcessNode shardB,
+			List<PrimaryKey> keys) {
+		await().atMost(WAIT).until(() -> shardA.coordinatorRegistration().isRegistered()
+				&& shardB.coordinatorRegistration().isRegistered());
+		coordinator.client().registerTable(usersTable(users));
+		keys.forEach(key -> shardA.storage().create(users, key, userAttributes(key)));
+		coordinator.client().addShardToRing(SHARD_B);
+		List<PrimaryKey> moved = keys.stream()
+				.filter(key -> coordinator.shardRegistry().shardIdFor(key).equals(SHARD_B)).toList();
+		await().atMost(WAIT).until(() -> coordinator.shardRegistry().oldOwnerFor(moved.getFirst()).isEmpty());
+		return moved;
 	}
 }

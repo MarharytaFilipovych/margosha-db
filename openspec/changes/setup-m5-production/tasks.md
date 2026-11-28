@@ -22,7 +22,7 @@
 - [x] Extra shards (ADR 0023): a shard listed in the coordinator's settings registers but joins the ring only through a new "add shard" endpoint, refused when its leader has not registered. Verify `ShardRegistryService` tests for an extra shard registering, being added, and an add without a leader
 - [x] Coordinator endpoint to remove a shard, refused for the last shard, with removed shard IDs saved in the data folder so they do not join again. Verify `ShardRegistryService` tests for removal, the last shard, and a removed shard registering again
 - [x] Expected replicas (ADR 0019) follow the shards in the ring instead of a fixed list. Verify a test that a removed shard's replicas are no longer reported as down and an added shard's are
-- [ ] Update `M2.md`'s routing notes where they say ring changes do not move data. Verify no document still states it
+- [x] Update `M2.md`'s routing notes where they say ring changes do not move data. Verify no document still states it
 
 ## 4. Data migration (after ADR 0025 and group 3)
 
@@ -30,7 +30,7 @@
 - [x] Migration job in the background as ADR 0025 decides, in batches with a pause. Verify an in-process test (1 then 2 shards, 10,000 records) that every record reads correctly after the migration and only moved keys were copied
 - [x] Routing during a migration as ADR 0025 decides (reads ask the new owner, then the old one if the new owner has no version of the key, and a write to a key not copied yet first copies that key). Verify in-process tests for a read before and after a key is copied, an update and a create of a key not copied yet, an update during the copy, and a delete during the copy (not found afterwards)
 - [x] Clear `shard-b`'s data before it is added again, as ADR 0025 decides. Verify a test where `shard-b` is removed, written to by nobody, added again, and holds no record from its last time in the ring
-- [ ] Switch-over and old copies as ADR 0025 decides. Verify a test that after the switch-over a deleted key does not come back from the old shard
+- [x] Switch-over and old copies as ADR 0025 decides. Verify a test that after the switch-over a deleted key does not come back from the old shard
 - [ ] Migration after a coordinator restart as ADR 0025 decides. Verify a test that restarts the coordinator in the middle and ends with every record readable and none duplicated
 - [ ] Shard removal through the same job. Verify an in-process test that removing `shard-b` from 2 shards keeps every record readable
 - [ ] Migration status endpoint and metrics (running, shard, copied, left). Verify a test of the values during and after a migration

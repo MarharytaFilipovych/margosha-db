@@ -126,6 +126,10 @@ public class ShardRegistryService {
 		return replicaSetOf(shardIdFor(key));
 	}
 
+	public void endMigration() {
+		previousRing = null;
+	}
+
 	public Optional<String> oldOwnerFor(PrimaryKey key) {
 		HashRing previous = previousRing;
 		if (previous == null) {
