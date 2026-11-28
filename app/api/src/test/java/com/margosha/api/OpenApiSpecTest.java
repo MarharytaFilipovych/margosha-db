@@ -3,6 +3,12 @@ package com.margosha.api;
 import static com.margosha.api.util.PathConstants.HEALTH;
 import static com.margosha.api.util.PathConstants.INFO;
 import static com.margosha.api.util.PathConstants.METRICS;
+import static com.margosha.api.util.PathConstants.MIGRATION;
+import static com.margosha.api.util.PathConstants.MIGRATION_CLEAR;
+import static com.margosha.api.util.PathConstants.MIGRATION_COPIES;
+import static com.margosha.api.util.PathConstants.MIGRATION_PULL;
+import static com.margosha.api.util.PathConstants.MIGRATION_RECORDS;
+import static com.margosha.api.util.PathConstants.RING_SHARD;
 import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
 import static com.margosha.api.util.PathConstants.REPLICATION_STATUS;
 import static com.margosha.api.util.PathConstants.SHARDS;
@@ -18,8 +24,15 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.margosha.api.model.ApiError;
+import com.margosha.api.model.CopyResult;
 import com.margosha.api.model.ErrorCode;
+import com.margosha.api.model.HashRange;
 import com.margosha.api.model.MetricValue;
+import com.margosha.api.model.MigrationStatus;
+import com.margosha.api.model.PullRequest;
+import com.margosha.api.model.PullStatus;
+import com.margosha.api.model.RecordPage;
+import com.margosha.api.model.RecordRangesRequest;
 import com.margosha.api.model.ReplicaExists;
 import com.margosha.api.model.ReplicaMetrics;
 import com.margosha.api.model.ReplicaRecord;
@@ -75,6 +88,13 @@ class OpenApiSpecTest {
 				Arguments.of(ReplicaStatus.class, "ReplicaStatus"),
 				Arguments.of(ReplicaMetrics.class, "ReplicaMetrics"),
 				Arguments.of(MetricValue.class, "MetricValue"),
+				Arguments.of(HashRange.class, "HashRange"),
+				Arguments.of(RecordRangesRequest.class, "RecordRangesRequest"),
+				Arguments.of(RecordPage.class, "RecordPage"),
+				Arguments.of(CopyResult.class, "CopyResult"),
+				Arguments.of(PullRequest.class, "PullRequest"),
+				Arguments.of(PullStatus.class, "PullStatus"),
+				Arguments.of(MigrationStatus.class, "MigrationStatus"),
 				Arguments.of(ApiError.class, "Error"));
 	}
 
@@ -110,6 +130,19 @@ class OpenApiSpecTest {
 	void healthAndInfoEndpointsAreDescribed() {
 		// Arrange
 		List<String> paths = List.of(HEALTH, INFO);
+
+		// Act
+		List<String> missing = paths.stream().filter(path -> !SPEC.contains("  " + path + ":")).toList();
+
+		// Assert
+		assertThat(missing).isEmpty();
+	}
+
+	@Test
+	void ringAndMigrationEndpointsAreDescribed() {
+		// Arrange
+		List<String> paths = List.of(RING_SHARD, MIGRATION, MIGRATION_RECORDS, MIGRATION_COPIES, MIGRATION_PULL,
+				MIGRATION_CLEAR);
 
 		// Act
 		List<String> missing = paths.stream().filter(path -> !SPEC.contains("  " + path + ":")).toList();

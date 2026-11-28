@@ -20,7 +20,7 @@ info:
     Trace IDs: every request may send `X-Trace-Id`, and every response returns it, errors included.
     The coordinator passes it to every replica it calls, so one ID finds the request in the logs of every node.
 
-    Agents (ADR 0015): the MCP server sends the agent key in `X-Agent-Key`. A request without this header works as
+    Agents: the MCP server sends the agent key in `X-Agent-Key`. A request without this header works as
     before. A request with it gets 401 `AGENT_KEY_INVALID` when the key is wrong or the coordinator has none, and
     403 `AGENT_NOT_ALLOWED` unless it is a CREATE, READ, EXISTS or DELETE of a record in an allowed table. Only the
     coordinator checks the key; replicas don't.
@@ -54,6 +54,14 @@ tags:
   - name: shards
   - name: replication
     description: Internal API between replicas and for checks, which is not called by clients.
+  - name: ring
+    description: |
+      Internal API of the coordinator to add a shard to the ring, remove one, and see the migration that moves the
+      records. Called by the scaling Lambda through SSM Run Command, not by clients.
+  - name: migration
+    description: |
+      Internal API of the replicas for a migration. The coordinator tells the new owner's leader to pull, and that
+      leader reads pages of records from the old owner's leader. The records do not pass through the coordinator.
   - name: health
     description: |
       Health and build version of a node, on the coordinator and on every replica, on the same port as the API.
@@ -295,7 +303,9 @@ paths:
       summary: Register a replica of a shard
       description: |
         Called by each replica when it starts, and again at a fixed interval, so a restarted coordinator
-        gets its replicas back. A shard joins the ring when its first replica registers.
+        gets its replicas back. A shard joins the ring when its first replica registers, except an extra shard
+        (listed in the coordinator's `margosha.shard.extra`), which joins only through `PUT /ring/shards/{shardId}`,
+        and a removed shard, which does not join again by registering.
         Registering again with the same details changes nothing, while with a new address or role, the replica's
         entry is replaced. A second, different leader for a shard is rejected (400), and the registered
         leader is kept.
@@ -320,6 +330,234 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ShardRegistration'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ring/shards/{shardId}:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+      - $ref: '#/components/parameters/ShardId'
+    put:
+      tags: [ring]
+      operationId: addShardToRing
+      summary: Add a shard to the ring and move the records it now owns (coordinator only)
+      description: |
+        First the shard's old data is cleared on every registered replica, its leader first, so nothing from its last
+        time in the ring comes back. Then the shard joins the ring at once, and its leader pulls the records the new
+        ring gives it from their old owner's leader. While the copy runs, reads of a moved key not copied yet go to
+        the old owner, and a write first copies that key. The migration runs in the background: the answer comes
+        before the copy ends, and `GET /migration` shows its progress.
+        A shard already in the ring changes nothing. Refused (400) when the shard has no registered leader, or while
+        another migration runs.
+      responses:
+        '204':
+          description: The shard is in the ring, and its migration started.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ShardUnavailable'
+    delete:
+      tags: [ring]
+      operationId: removeShardFromRing
+      summary: Remove a shard from the ring and move its records to their new owners (coordinator only)
+      description: |
+        The shard leaves the ring at once, and its ID is saved so its replicas do not add it back when they register.
+        The shards that now own its records pull them from its leader, the same way as for an add. Its replicas
+        are kept until the copy ends, and forgotten then, so its nodes can be stopped only after `GET /migration`
+        shows the migration completed. A shard not in the ring changes nothing. Refused (400) for the last shard in
+        the ring, or while another migration runs.
+      responses:
+        '204':
+          description: The shard is out of the ring, and its migration started.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ShardUnavailable'
+
+  /migration:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    get:
+      tags: [ring]
+      operationId: migrationStatus
+      summary: The running or last migration (coordinator only)
+      description: |
+        What the coordinator saw at its last check of the pulls (every 5 s by default). The same values are sent
+        as the metrics `margosha.migration.running`, `margosha.migration.copied` and `margosha.migration.left`.
+      responses:
+        '200':
+          description: Whether a migration runs, for which shard, the records copied and left, and when the last one completed.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationStatus'
+              examples:
+                running:
+                  value: { running: true, shardId: shard-b, copied: 1500, left: 3500, completedAt: null }
+                completed:
+                  value: { running: false, shardId: shard-b, copied: 5000, left: 0, completedAt: '2026-11-28T10:15:30Z' }
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /migration/records:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    post:
+      tags: [migration]
+      operationId: listRecords
+      summary: One page of the records of the moving ranges (on the old owner's leader)
+      description: |
+        Returns the records whose key hashes into one of the ranges and whose log version is after `after`, in log
+        order, deletes included, each with its record version. The caller sends the log version of the last record
+        it got as the next `after`. It is a POST because the ranges can be a long list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordRangesRequest'
+            example: { ranges: [{ start: -9100000000000000000, end: -8900000000000000000 }], after: 0, limit: 500 }
+      responses:
+        '200':
+          description: The page, and how many matching records come after it.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /migration/copies:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    post:
+      tags: [migration]
+      operationId: storeCopies
+      summary: Store copied records that are newer than this shard's own (leader only)
+      description: |
+        Each record is stored only if its record version is newer than the one this shard holds for the key (none
+        counts as older), so a copy never overwrites a later write. A stored copy is a normal replicated write: it
+        gets a new log version on this shard, and the answer comes after W replicas stored it. The pull uses it
+        for every page, and the coordinator for a single key a client writes before it was copied.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReplicationEntry'
+      responses:
+        '200':
+          description: How many copies were stored and how many were ignored as not newer.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '421':
+          $ref: '#/components/responses/NotLeader'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ShardUnavailable'
+
+  /migration/pull:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    post:
+      tags: [migration]
+      operationId: startPull
+      summary: Start pulling the records of the ranges from another leader (on the new owner's leader)
+      description: |
+        Starts the copy in the background and answers at once. The leader reads pages from `sourceUrl` (500 records
+        each by default, with a 50 ms pause between them) and stores the newer copies. A page that fails is tried
+        again after a growing pause. Refused (400) while a pull already runs on this replica.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PullRequest'
+            example: { sourceUrl: 'http://10.0.1.15:8080', ranges: [{ start: -9100000000000000000, end: -8900000000000000000 }] }
+      responses:
+        '200':
+          description: The pull started.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullStatus'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '421':
+          $ref: '#/components/responses/NotLeader'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags: [migration]
+      operationId: pullStatus
+      summary: The pull on this replica
+      description: |
+        IDLE when no pull ran since the replica started or since its data was cleared, RUNNING while it copies,
+        and DONE when the last page arrived. The coordinator reads it to know when to end the migration, and starts
+        the pull again when a leader that should be pulling is IDLE (it restarted).
+      responses:
+        '200':
+          description: The pull's state and counters.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullStatus'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /migration/clear:
+    parameters:
+      - $ref: '#/components/parameters/TraceId'
+    post:
+      tags: [migration]
+      operationId: clearData
+      summary: Delete every record and the replication log of this replica
+      description: |
+        Called by the coordinator on every replica of a shard before it is added to the ring again, the leader first.
+        After it, the replica holds nothing, and its followers copy the leader's log again from the start.
+        Refused (400) while a pull runs on this replica.
+      responses:
+        '204':
+          description: The replica's data is cleared.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/TraceId'
         '400':
           $ref: '#/components/responses/ValidationError'
         '500':
@@ -517,6 +755,15 @@ components:
       description: |
         Value of the table's sort key.
         Required for a table that has a sort key; must not be sent for a table without one (400).
+      schema:
+        type: string
+        minLength: 1
+
+    ShardId:
+      name: shardId
+      in: path
+      required: true
+      description: The shard's fixed ID, for example shard-b.
       schema:
         type: string
         minLength: 1
@@ -782,6 +1029,134 @@ components:
         unit:
           type: string
           description: The unit of a gauge, such as milliseconds or seconds, left out for plain numbers.
+      additionalProperties: false
+
+    HashRange:
+      type: object
+      description: |
+        Hashes on the ring from `start` (included) to `end` (not included). When `start` is not below `end`, the
+        range goes past the largest hash and goes on from the smallest one.
+      required: [start, end]
+      properties:
+        start:
+          type: integer
+          format: int64
+        end:
+          type: integer
+          format: int64
+      additionalProperties: false
+
+    RecordRangesRequest:
+      type: object
+      required: [ranges, after, limit]
+      properties:
+        ranges:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/HashRange'
+        after:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Only records with a log version after this one. 0 for the first page.
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: At most this many records in the page.
+      additionalProperties: false
+
+    RecordPage:
+      type: object
+      required: [records, more, left]
+      properties:
+        records:
+          type: array
+          description: The records in log order. A deleted record has `deleted` true and no attributes.
+          items:
+            $ref: '#/components/schemas/ReplicationEntry'
+        more:
+          type: boolean
+          description: Whether more matching records come after this page.
+        left:
+          type: integer
+          format: int64
+          description: How many matching records come after this page.
+      additionalProperties: false
+
+    CopyResult:
+      type: object
+      required: [stored, ignored]
+      properties:
+        stored:
+          type: integer
+          description: Copies that were newer and are now stored.
+        ignored:
+          type: integer
+          description: Copies that were not newer than this shard's own version, so nothing changed.
+      additionalProperties: false
+
+    PullRequest:
+      type: object
+      required: [sourceUrl, ranges]
+      properties:
+        sourceUrl:
+          type: string
+          minLength: 1
+          description: Base URL of the old owner's leader.
+        ranges:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/HashRange'
+      additionalProperties: false
+
+    PullStatus:
+      type: object
+      required: [state, copied, stored, left]
+      properties:
+        state:
+          type: string
+          enum: [IDLE, RUNNING, DONE]
+        copied:
+          type: integer
+          format: int64
+          description: Records received from the old owner so far.
+        stored:
+          type: integer
+          format: int64
+          description: Of those, the ones that were newer and were stored.
+        left:
+          type: integer
+          format: int64
+          description: Records still on the old owner after the last page. 0 until the first page arrives.
+      additionalProperties: false
+
+    MigrationStatus:
+      type: object
+      required: [running, copied, left]
+      properties:
+        running:
+          type: boolean
+          description: True from the add or remove of a shard until every moved record is copied.
+        shardId:
+          type: string
+          nullable: true
+          description: The shard being added or removed, or the one of the last migration. Null if none ran.
+        copied:
+          type: integer
+          format: int64
+          description: Records copied so far by the running migration, or in total by the last one.
+        left:
+          type: integer
+          format: int64
+          description: Records still to copy. 0 when no migration runs.
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the last migration completed. Null if none completed since the coordinator started.
       additionalProperties: false
 
     Health:
