@@ -35,7 +35,7 @@
 - [x] Shard removal through the same job. Verify an in-process test that removing `shard-b` from 2 shards keeps every record readable
 - [x] Migration status endpoint and metrics (running, shard, copied, left). Verify a test of the values during and after a migration
 - [x] Document the new internal endpoints in `openapi.yaml`. Verify `OpenApiSpecTest` passes
-- [ ] Write `m5/rebalancing.md`: how a migration runs, with a sequence diagram of reads and writes during the copy, in simple words. Verify its steps match the tests
+- [x] Write `m5/rebalancing.md`: how a migration runs, with a sequence diagram of reads and writes during the copy, in simple words. Verify its steps match the tests
 
 ## 5. Autoscaling (after ADRs 0024, 0022, 0023 and group 4)
 
