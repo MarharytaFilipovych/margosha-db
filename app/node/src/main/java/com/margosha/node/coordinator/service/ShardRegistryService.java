@@ -29,14 +29,20 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ShardRegistryService {
 
+	public static final Duration DEFAULT_REGISTRATION_EXPIRY = Duration.ofSeconds(30);
+
 	private final HashRing ring;
 	private final Function<ShardRegistration, ReplicaClient> connect;
 	private final Duration skipAfterFailure;
 	private final int replicationFactor;
 	private final MeterRegistry meterRegistry;
 	private final RingMembership membership;
+	private final Duration registrationExpiry;
 
 	private final Map<String, ReplicaSet> replicaSets = new ConcurrentHashMap<>();
+
+	/** Replica ID -> when it last registered, in nanoseconds. A running replica registers again every few seconds. */
+	private final Map<String, Long> lastRegistered = new ConcurrentHashMap<>();
 
 	/** The ring as it was before the last shard was added or removed, kept while the moving records are copied. */
 	private volatile HashRing previousRing;
@@ -51,9 +57,15 @@ public class ShardRegistryService {
 				RingMembership.inMemory(Set.of()));
 	}
 
+	public ShardRegistryService(HashRing ring, Function<ShardRegistration, ReplicaClient> connect,
+			Duration skipAfterFailure, int replicationFactor, MeterRegistry meterRegistry, RingMembership membership) {
+		this(ring, connect, skipAfterFailure, replicationFactor, meterRegistry, membership, DEFAULT_REGISTRATION_EXPIRY);
+	}
+
 	public ShardRegistryService(@NonNull HashRing ring, @NonNull Function<ShardRegistration, ReplicaClient> connect,
 			@NonNull Duration skipAfterFailure, int replicationFactor, @NonNull MeterRegistry meterRegistry,
-			@NonNull RingMembership membership) {
+			@NonNull RingMembership membership, @NonNull Duration registrationExpiry) {
+		this.registrationExpiry = registrationExpiry;
 		this.ring = ring;
 		this.connect = connect;
 		this.skipAfterFailure = skipAfterFailure;
@@ -78,12 +90,14 @@ public class ShardRegistryService {
 				shardId -> new ReplicaSet(shardId, skipAfterFailure, replicationFactor));
 		ReplicaClient known = replicaSet.get(replica.replicaId());
 		if (known != null && known.registration().equals(replica)) {
+			lastRegistered.put(replica.replicaId(), System.nanoTime());
 			log.debug("Replica {} of shard {} at {} is still registered", replica.replicaId(), replica.shardId(),
 					replica.address());
 			return replica;
 		}
 		replicaSet.checkCanAdd(replica.replicaId(), replica.role());
 		replicaSet.put(connect.apply(replica));
+		lastRegistered.put(replica.replicaId(), System.nanoTime());
 		boolean newShard = membership.joinsWhenRegistered(replica.shardId()) && joinRing(replica.shardId());
 		log.info("{} replica {} ({}) of shard {} at {}{}", known == null ? "Registered" : "Updated",
 				replica.replicaId(), replica.role().argument(), replica.shardId(), replica.address(),
@@ -221,8 +235,14 @@ public class ShardRegistryService {
 
 	public Map<String, Long> registeredReplicas() {
 		Map<String, Long> counts = new TreeMap<>();
-		replicaSets.forEach((shardId, replicaSet) -> counts.put(shardId, (long) replicaSet.replicas().size()));
+		replicaSets.forEach((shardId, replicaSet) -> counts.put(shardId,
+				replicaSet.replicas().stream().filter(this::stillRegisters).count()));
 		return counts;
+	}
+
+	private boolean stillRegisters(ReplicaClient replica) {
+		Long last = lastRegistered.get(replica.registration().replicaId());
+		return last != null && System.nanoTime() - last < registrationExpiry.toNanos();
 	}
 
 	public long activeNodes() {

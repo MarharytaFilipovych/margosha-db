@@ -29,7 +29,7 @@ public final class ClusterMetrics {
 				.strongReference(true)
 				.register(registry);
 		Gauge.builder(ACTIVE_NODES, shardRegistryService, ShardRegistryService::activeNodes)
-				.description("The coordinator and the registered replicas of the shards in the ring")
+				.description("The coordinator and the replicas of the shards in the ring that still register")
 				.strongReference(true)
 				.register(registry);
 	}

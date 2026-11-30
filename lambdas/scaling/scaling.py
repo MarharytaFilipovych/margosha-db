@@ -8,7 +8,7 @@ What it needs to remember is in two SSM parameters:
   go on with an action that takes more than one run.
 - the pause flag, set by the pipeline while it deploys.
 
-The coordinator is in a private subnet, so the Lambda reaches it through SSM Run Command and curl on the coordinator.
+The Lambda runs outside the VPC, so it reaches the coordinator through SSM Run Command and curl on the coordinator.
 """
 import json
 import os

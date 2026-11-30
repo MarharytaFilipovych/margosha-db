@@ -8,8 +8,10 @@ import static com.margosha.node.data.TestData.shard;
 import static com.margosha.node.data.TestData.userKeys;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.awaitility.Awaitility.await;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -285,6 +287,35 @@ class ShardRegistryServiceTest {
 	}
 
 	@Test
+	void replicaThatStoppedRegisteringIsNotCounted() {
+		// Arrange
+		ShardRegistryService expiring = withRegistrationExpiry(Duration.ofMillis(500));
+		expiring.register(LEADER_B);
+		long countedAtFirst = expiring.registeredReplicas().get(SHARD_B);
+
+		// Act
+		await().atMost(Duration.ofSeconds(10)).until(() -> expiring.registeredReplicas().get(SHARD_B) == 0);
+
+		// Assert
+		assertThat(countedAtFirst).isEqualTo(1);
+		assertThat(expiring.replicaCount(SHARD_B, ReplicaRole.LEADER)).isEqualTo(1);
+	}
+
+	@Test
+	void replicaThatRegistersAgainIsCountedAgain() {
+		// Arrange
+		ShardRegistryService expiring = withRegistrationExpiry(Duration.ofMillis(500));
+		expiring.register(LEADER_B);
+		await().atMost(Duration.ofSeconds(10)).until(() -> expiring.registeredReplicas().get(SHARD_B) == 0);
+
+		// Act
+		expiring.register(LEADER_B);
+
+		// Assert
+		assertThat(expiring.registeredReplicas()).containsExactly(Map.entry(SHARD_B, 1L));
+	}
+
+	@Test
 	void addingShardChangesActiveShardsAndNodesMetrics() {
 		// Arrange
 		SimpleMeterRegistry meters = new SimpleMeterRegistry();
@@ -477,6 +508,12 @@ class ShardRegistryServiceTest {
 
 	private static List<ShardRegistration> registrations(List<ReplicaClient> replicas) {
 		return replicas.stream().map(ReplicaClient::registration).toList();
+	}
+
+	private static ShardRegistryService withRegistrationExpiry(Duration expiry) {
+		return new ShardRegistryService(RingSettings.load().newRing(), FakeReplica::new,
+				ReplicaSet.DEFAULT_SKIP_AFTER_FAILURE, 3, new SimpleMeterRegistry(),
+				RingMembership.inMemory(Set.of(SHARD_B)), expiry);
 	}
 
 	private static ShardRegistryService withExtraShard() {

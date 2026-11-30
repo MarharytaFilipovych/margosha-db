@@ -1067,7 +1067,9 @@ components:
             type: string
         replicas:
           type: object
-          description: Shard ID -> the number of its registered replicas, for every shard that has registered.
+          description: |
+            Shard ID -> the number of its replicas that registered in the last 30 s, for every shard that has
+            registered. A running replica registers every 10 s, so a stopped one is soon not counted.
           additionalProperties:
             type: integer
             format: int64

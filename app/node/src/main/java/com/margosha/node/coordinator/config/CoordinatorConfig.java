@@ -73,7 +73,8 @@ public class CoordinatorConfig {
 		return new ShardRegistryService(RingSettings.load().newRing(),
 				replica -> RemoteReplica.connect(replica, timeout),
 				coordinatorProperties.shard().skipAfterFailure(),
-				replicationProperties.factor(), meterRegistry, membership);
+				replicationProperties.factor(), meterRegistry, membership,
+				coordinatorProperties.shard().registrationExpiry());
 	}
 
 	@Bean(destroyMethod = "close")

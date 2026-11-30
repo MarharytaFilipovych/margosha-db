@@ -70,7 +70,7 @@ It keeps nothing in memory between runs. What it needs to remember is in two SSM
 |---|---|---|
 | 1 | The scale-up alarm fires, `shard-b` is not in the ring, no cooldown | Starts the 3 nodes and saves "scale-up started" |
 | 2 to 3 | The nodes are starting, or fewer than 3 replicas registered | Waits |
-| about 3 | All 3 replicas registered | Tells the coordinator `PUT /ring/shards/shard-b`. The coordinator clears `shard-b`'s old data, adds it to the ring, and starts the migration |
+| about 3 | All 3 replicas registered in the last 30 s (a stopped node doesn't count) | Tells the coordinator `PUT /ring/shards/shard-b`. The coordinator clears `shard-b`'s old data, adds it to the ring, and starts the migration |
 | next ones | A migration runs | Waits |
 | last | `shard-b` is in the ring and no migration runs | Saves "scale-up finished". The cooldown starts |
 
@@ -132,7 +132,8 @@ The count never goes above 8, so 1 instance is always free (ADR 0022).
 
 **The coordinator sends these metrics** every minute, so the dashboard and the benchmark show the scaling over time:
 - `margosha.cluster.shards`: the shards in the ring (1 or 2).
-- `margosha.cluster.nodes`: the coordinator and the registered replicas of the shards in the ring (4 or 7).
+- `margosha.cluster.nodes`: the coordinator and the replicas of the shards in the ring that registered in the last
+  30 s (4 or 7 when every node is up).
 - `margosha.migration.running`, `margosha.migration.copied` and `margosha.migration.left` (see
   [rebalancing.md](rebalancing.md)).
 
@@ -148,10 +149,19 @@ aws logs tail /aws/lambda/margosha-app-scaling --follow --region us-east-1
 - The deploy job:
   - zips `scaling.py` and uploads it to `s3://<bucket>/releases/<version>/scaling.zip`, next to the jars
   - passes that key to the stack as `ScalingCodeKey`
-  - pauses scaling before it deploys, and turns it on again at the end
-  - leaves `shard-b`'s stopped nodes stopped. They run the new version when the Lambda starts them, because a node
-    downloads the version in its tags on every start
-  - waits only for the nodes it rolled out, and for `shard-b`'s replicas only when its nodes run
+  - waits up to 20 minutes while a scaling action is not finished or records are moving, and fails before it reboots
+    any node if that doesn't end
+  - then pauses scaling, checks once more after a minute, and turns scaling on again at the end
+  - reboots `shard-b`'s running nodes like the others, and leaves its stopped or stopping nodes alone. They run the
+    new version when the Lambda starts them, because a node downloads the version in its tags on every start
+  - waits until each node it rolled out answers `/actuator/info` with the new version and `/actuator/health` with
+    `UP`. It asks them from the coordinator through SSM Run Command. A version from before M5 has no such endpoint, so
+    on a rollback to it the pipeline reads the node's console output, as before
+  - waits for `shard-b`'s replicas to register only when its nodes run
+
+If the coordinator can't be asked about a migration (it is down, or it runs a version from before M5), the deployment goes
+on with a warning. Otherwise, a broken coordinator could not be repaired by a deployment. A copy that was running starts
+again after the restart.
 
 On the very first deploy the bucket doesn't exist yet, so the stack is created without the Lambda
 (`ScalingCodeKey` empty). The next deploy creates it, and until then `shard-b`'s nodes run idle.
@@ -184,6 +194,8 @@ short spike" is that alarm still OK.
 The coordinator's side is tested in Java:
 - `ShardRegistryServiceTest.addingShardChangesActiveShardsAndNodesMetrics`: adding `shard-b` changes
   `margosha.cluster.shards` from 1 to 2 and `margosha.cluster.nodes` from 4 up.
+- `ShardRegistryServiceTest.replicaThatStoppedRegisteringIsNotCounted` and
+  `ShardRegistryServiceTest.replicaThatRegistersAgainIsCountedAgain`: `GET /ring` counts only running replicas.
 - `ShardRegistryServiceTest.registeredReplicasIncludeExtraShardOutsideRing`: `GET /ring` lists `shard-b`'s replicas
   before `shard-b` is in the ring.
 - `ExtraShardsReaderTest`: the coordinator reads the extra shards from SSM.

@@ -6,12 +6,14 @@ on:
       - 'app/**'
       - 'cfn/**'
       - 'lambdas/**'
+      - '.github/scripts/**'
       - '.github/workflows/pipeline.yml'
   pull_request:
     paths:
       - 'app/**'
       - 'cfn/**'
       - 'lambdas/**'
+      - '.github/scripts/**'
       - '.github/workflows/pipeline.yml'
   workflow_dispatch:
     inputs:
@@ -76,6 +78,7 @@ jobs:
       AWS_REGION: us-east-1
       VPC_STACK: margosha-vpc
       APP_STACK: margosha-app
+      API_PORT: 8080
       JAR: app/node/target/margosha.jar
       BINDING_JAR: app/ycsb-binding/target/margosha-ycsb-binding.jar
       REPLICAS: shard-a-1 shard-a-2 shard-a-3 shard-b-1 shard-b-2 shard-b-3
@@ -138,11 +141,35 @@ jobs:
             echo "BUCKET=$BUCKET"
           } >> "$GITHUB_ENV"
 
-      - name: Pause scaling
+      - name: Wait for a running scaling action and pause scaling
+        timeout-minutes: 30
         run: |
-          aws ssm put-parameter --name /margosha/scaling/paused --type String --value true --overwrite > /dev/null
+          source .github/scripts/deploy_checks.sh
+          pause() { aws ssm put-parameter --name /margosha/scaling/paused --type String --value "$1" --overwrite > /dev/null; }
+          coordinator=$(aws cloudformation describe-stacks --stack-name "$APP_STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='CoordinatorInstanceId'].OutputValue" --output text 2> /dev/null || true)
+          [ "$coordinator" = "None" ] && coordinator=""
           echo "SCALING_PAUSED=true" >> "$GITHUB_ENV"
-          echo "Scaling paused (/margosha/scaling/paused = true)"
+          deadline=$(( $(date +%s) + 20 * 60 ))
+          while true; do
+            reason=$(scaling_action "$coordinator")
+            if [ -z "$reason" ]; then
+              pause true
+              sleep 60
+              reason=$(scaling_action "$coordinator")
+              if [ -z "$reason" ]; then
+                break
+              fi
+            fi
+            pause false
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::No node was rebooted: after 20 minutes $reason. See the log /aws/lambda/$APP_STACK-scaling. If the action can't finish, delete the SSM parameter /margosha/scaling/last-action and run the deploy again."
+              exit 1
+            fi
+            echo "Waiting, $reason"
+            sleep 30
+          done
+          echo "No scaling action is running. Scaling paused (/margosha/scaling/paused = true)"
 
       - name: Deploy the network stack (margosha-vpc)
         run: |
@@ -300,7 +327,7 @@ jobs:
             up_to_date=true
             for id in "${nodes[@]}"; do
               state=$(aws ec2 describe-instances --instance-ids "$id" --query "Reservations[0].Instances[0].State.Name" --output text)
-              if [ "$state" = "stopped" ] && [[ "$EXTRA_NODES" == *"$id"* ]]; then
+              if [[ "$state" == stop* ]] && [[ "$EXTRA_NODES" == *"$id"* ]]; then
                 continue
               fi
               log=$(aws ec2 get-console-output --instance-id "$id" --latest --output text 2>/dev/null || true)
@@ -322,9 +349,9 @@ jobs:
           extra_running=false
           for id in "${nodes[@]}"; do
             state=$(aws ec2 describe-instances --instance-ids "$id" --query "Reservations[0].Instances[0].State.Name" --output text)
-            # A stopped shard-b node stays stopped: it runs the new version when the scaling Lambda starts it.
-            if [ "$state" = "stopped" ] && [[ "$EXTRA_NODES" == *"$id"* ]]; then
-              echo "$id is a stopped node of the extra shard: left stopped"
+            # A stopped (or stopping) shard-b node is left alone. It gets the new version when the scaling Lambda starts it.
+            if [[ "$state" == stop* ]] && [[ "$EXTRA_NODES" == *"$id"* ]]; then
+              echo "$id is a $state node of the extra shard: left as it is"
               continue
             fi
             rolled_out+=("$id")
@@ -348,17 +375,18 @@ jobs:
           fi
           # Only the nodes rolled out are waited for, and shard-b's replicas only when its nodes run.
           echo "ROLLED_OUT=$(IFS=','; echo "${rolled_out[*]}")" >> "$GITHUB_ENV"
-          if [ "$extra_running" = "false" ]; then
-            echo "REPLICAS=shard-a-1 shard-a-2 shard-a-3" >> "$GITHUB_ENV"
+          if [ "$extra_running" = "true" ]; then
+            echo "WAIT_REPLICAS=$REPLICAS" >> "$GITHUB_ENV"
+          else
+            echo "WAIT_REPLICAS=shard-a-1 shard-a-2 shard-a-3" >> "$GITHUB_ENV"
           fi
 
-      - name: Wait for every node to start the new jar and every replica to register
+      # Each rolled-out node must answer /actuator/info with the new version, and /actuator/health with UP.
+      - name: Wait for every node to run the new version and every replica to register
         if: ${{ env.SKIP_WAIT != 'true' }}
         timeout-minutes: 15
         run: |
-          console() { aws ec2 get-console-output --instance-id "$1" --latest --output text 2>/dev/null || true; }
-          # Times of the lines matching $1 that were logged after $SINCE (Spring logs UTC, e.g. 2026-10-30T12:00:00.123Z).
-          since() { grep -E "$1" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}' | awk -v s="$SINCE" '$0 >= s'; }
+          source .github/scripts/deploy_checks.sh
           deadline=$(( $(date +%s) + 12 * 60 ))
           give_up() {
             echo "::error::$1 within 12 minutes. Last log lines of $2:"
@@ -368,20 +396,18 @@ jobs:
 
           IFS=',' read -ra nodes <<< "$ROLLED_OUT"
           for id in "${nodes[@]}"; do
-            until
-              log=$(console "$id")
-              [[ "$log" == *"releases/$VERSION/margosha.jar, sha256 $JAR_HASH"* ]] && [ -n "$(since 'Running as' <<< "$log")" ]
-            do
-              [ "$(date +%s)" -lt "$deadline" ] || give_up "$id did not download and start version $VERSION (jar sha256 $JAR_HASH)" "$id"
-              echo "$id: version $VERSION not downloaded or not started yet, checking again in 20 s"
-              sleep 20
+            ip=$(aws ec2 describe-instances --instance-ids "$id" --query "Reservations[0].Instances[0].PrivateIpAddress" --output text)
+            until runs_version "$id" "$ip"; do
+              [ "$(date +%s)" -lt "$deadline" ] || give_up "$id ($ip) did not report version $VERSION with health UP" "$id"
+              echo "$id ($ip): does not report version $VERSION with health UP yet, checking again in 15 s"
+              sleep 15
             done
-            echo "$id: runs version $VERSION, jar sha256 $JAR_HASH (started at $(since 'Running as' <<< "$log" | tail -n 1) UTC)"
+            echo "$id ($ip): runs version $VERSION"
           done
 
           # Every replica registers again when it or the coordinator restarts (a deploy restarts both),
           # and the coordinator logs "Registered replica <id> (<role>) of shard <shard> at <address>".
-          read -ra replicas <<< "$REPLICAS"
+          read -ra replicas <<< "$WAIT_REPLICAS"
           until
             log=$(console "$COORD")
             missing=()
@@ -395,7 +421,7 @@ jobs:
             sleep 15
           done
           echo "coordinator: all ${#replicas[@]} replicas registered (${replicas[*]})"
-          echo "- all ${#nodes[@]} nodes started version \`$VERSION\` (${nodes[*]}); replicas ${replicas[*]} registered with the coordinator" >> "$GITHUB_STEP_SUMMARY"
+          echo "- all ${#nodes[@]} running nodes report version \`$VERSION\` (${nodes[*]}); replicas ${replicas[*]} registered with the coordinator" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Turn the alarm emails on again
         if: ${{ always() && env.ALARMS_MUTED == 'true' }}
