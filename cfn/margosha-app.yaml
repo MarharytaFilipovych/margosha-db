@@ -635,7 +635,7 @@ Resources:
             {
               "type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
               "properties": {
-                "markdown": "## Margosha DB\nMetrics from all 7 nodes, sent by the coordinator once a minute. When the coordinator is down, every panel stops getting data. Latencies are in milliseconds, counts are per minute."
+                "markdown": "## Margosha DB\nMetrics from every running node (4 with 1 shard, 7 with 2), sent by the coordinator once a minute. When the coordinator is down, every panel stops getting data. Latencies are in milliseconds, counts are per minute. The scaling panels are at the bottom."
               }
             },
             {
@@ -792,6 +792,42 @@ Resources:
                   [ { "id": "records", "expression": "SEARCH('{MargoshaDB,replica,role,shard} MetricName=\"margosha.replica.records.value\"', 'Maximum', 60)" } ]
                 ]
               }
+            },
+            {
+              "type": "metric", "x": 0, "y": 38, "width": 8, "height": 6,
+              "properties": {
+                "title": "Scaling: shards in the ring and nodes serving the store",
+                "region": "${AWS::Region}", "view": "timeSeries", "stat": "Maximum", "period": 60,
+                "yAxis": { "left": { "min": 0 } },
+                "metrics": [
+                  [ "MargoshaDB", "margosha.cluster.shards.value", "role", "coordinator", { "label": "shards (1 or 2)" } ],
+                  [ "MargoshaDB", "margosha.cluster.nodes.value", "role", "coordinator", { "label": "nodes (4 or 7)" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric", "x": 8, "y": 38, "width": 8, "height": 6,
+              "properties": {
+                "title": "Scaling: records per shard (its leader's count)",
+                "region": "${AWS::Region}", "view": "timeSeries", "stat": "Maximum", "period": 60,
+                "yAxis": { "left": { "min": 0 } },
+                "metrics": [
+                  [ { "id": "shardrecords", "label": "", "expression": "SEARCH('{MargoshaDB,replica,role,shard} MetricName=\"margosha.replica.records.value\" role=\"leader\"', 'Maximum', 60)" } ]
+                ]
+              }
+            },
+            {
+              "type": "metric", "x": 16, "y": 38, "width": 8, "height": 6,
+              "properties": {
+                "title": "Scaling: migration (records copied and left, running = 1)",
+                "region": "${AWS::Region}", "view": "timeSeries", "stat": "Maximum", "period": 60,
+                "yAxis": { "left": { "min": 0 }, "right": { "min": 0, "max": 1.2 } },
+                "metrics": [
+                  [ "MargoshaDB", "margosha.migration.copied.value", "role", "coordinator", { "label": "copied" } ],
+                  [ "MargoshaDB", "margosha.migration.left.value", "role", "coordinator", { "label": "left" } ],
+                  [ "MargoshaDB", "margosha.migration.running.value", "role", "coordinator", { "label": "running", "yAxis": "right" } ]
+                ]
+              }
             }
           ]
         }
@@ -809,8 +845,6 @@ Resources:
       Protocol: email
       Endpoint: !Ref AlertEmail
 
-  # The coordinator sends this value every minute. FILL turns a minute without it into 0, so the alarm sees the gap at
-  # once instead of using older values. 2 minutes in a row, so values that arrive late don't trigger it.
   CoordinatorDownAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:

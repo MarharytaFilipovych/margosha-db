@@ -47,7 +47,7 @@
 
 ## 6. Monitoring for scaling (after groups 4 and 5)
 
-- [ ] Node-down and lag alarms for every replica an added shard can have, quiet while that shard is not in the ring. Verify `cfn-lint` passes and a test that the coordinator sends no `up` value for a shard outside the ring
+- [x] Node-down and lag alarms for every replica an added shard can have, quiet while that shard is not in the ring. Verify `cfn-lint` passes and a test that the coordinator sends no `up` value for a shard outside the ring
 - [ ] Dashboard panels for active nodes and shards over time, records per shard, and the migration state. Verify they appear from the template with no manual edits
 
 ## 7. Pipeline (after groups 2 and 5)
