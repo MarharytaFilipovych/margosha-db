@@ -26,7 +26,7 @@ Each choice has its own ADR, written before the code. All six are now decided:
 - **Rebalancing algorithm** (ADR 0025, mandatory): the new owner's leader pulls the moving records from the old
   owner's leader, and the ring switches at once. Old copies are kept and never read.
 - **Form of the ops agent** (ADR 0026): a second Lambda on the alerts topic. The rules decide what is allowed, and
-  Claude (Anthropic API) picks and explains.
+  Gemini (Gemini API) picks and explains.
 - **Limits of the ops agent** (ADR 0027, mandatory): it reads only CloudWatch through read-only tools, proposes only
   an allowed action, never sees free alarm text, and has no client that can change anything.
 
@@ -86,9 +86,9 @@ Each choice has its own ADR, written before the code. All six are now decided:
   removal and migration. `openapi.yaml` is updated.
 - **Infrastructure and pipeline:** two scaling alarms, `shard-b`'s 3 nodes (kept stopped when not needed), both Lambda
   functions with their SNS topics and schedule, and the proposals topic. The launch template doesn't change, and the
-  change-set preview from `M2.md` is still run first. The pipeline saves the Anthropic key as an SSM parameter and
+  change-set preview from `M2.md` is still run first. The pipeline saves the Gemini key as an SSM parameter and
   pauses scaling during a deploy.
-- **Dependencies:** `boto3` in both Lambda functions, and the Anthropic Python SDK in the ops agent.
+- **Dependencies:** `boto3` in both Lambda functions, and Google's Python SDK (`google-genai`) in the ops agent.
 - **Documentation:** ADRs 0022–0027, `M5.md`, `m5/` notes (scaling test, rebalancing before and after, ops agent
   session, final benchmark), README M5 section, M5 AI critique, demo.
 - **Not in this change:** the ops agent executing actions (bonus), leader failover, rolling deploys, vertical

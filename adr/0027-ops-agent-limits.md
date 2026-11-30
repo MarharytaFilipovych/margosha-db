@@ -3,7 +3,7 @@
 ## Context
 
 [ADR 0026](0026-ops-agent-form.md) makes the ops agent a Lambda function on the alerts topic, where the rules decide
-which actions are allowed and Claude picks one and explains why. This ADR decides what the agent may read, what it
+which actions are allowed and Gemini picks one and explains why. This ADR decides what the agent may read, what it
 may propose, and how we make sure it never acts.
 
 The function must run with `LabRole`, the only role the lab lets us pass, and `LabRole` can do almost anything. So
@@ -15,19 +15,19 @@ Alarm descriptions are free text, and anyone who can edit an alarm can put an in
 
 - **Read the status through SSM with a fixed command.** It works, but the agent would hold a client that can run
   anything on the coordinator, and only a code review shows that it doesn't. Rejected.
-- **Collect all data in code and send Claude one message.** Simple and cheap, but Claude can't look at anything the
+- **Collect all data in code and send Gemini one message.** Simple and cheap, but Gemini can't look at anything the
   code didn't pick, so it is hardly an agent. Rejected.
-- **Pass alarm texts to Claude, marked as data.** Claude sees more, but we would rely on the model to notice an
+- **Pass alarm texts to Gemini, marked as data.** Gemini sees more, but we would rely on the model to notice an
   injected instruction. Rejected.
 
 ## Decision
 
-**The agent only reads CloudWatch and sends an email. Claude picks what to read, and the code picks what it may propose.**
+**The agent only reads CloudWatch and sends an email. Gemini picks what to read, and the code picks what it may propose.**
 
 - **Reads:** read-only CloudWatch tools, at most 8 calls per alert. A normal run needs 2 to 5, and the limit stops a
   model that never ends, so a proposal still arrives within a minute.
 - **Proposes:** only an action the rules allow right now.
-- **Free text** in alarms is dropped by the code before it reaches Claude.
+- **Free text** in alarms is dropped by the code before it reaches Gemini.
 - **Never acts:** its code can call only CloudWatch reads, the key in SSM and the proposal topics.
 
 ## Why a human decides

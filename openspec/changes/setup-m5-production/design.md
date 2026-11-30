@@ -49,7 +49,7 @@ shards are possible. The order in the tasks is 0022, 0023, 0024, 0025, 0026, 002
 
 All six are now written. The options below are kept as they were before the ADRs. The chosen ones are: 0022 option A
 (1 to 2 shards of 3), 0023 a Lambda with stopped nodes, 0024 the coordinator's p99, 0025 the new leader pulls and
-writes go to the new owner at once, 0026 rules and Claude in a Lambda, 0027 CloudWatch-only reads through read-only
+writes go to the new owner at once, 0026 rules and Gemini in a Lambda, 0027 CloudWatch-only reads through read-only
 tools. The sections under "Decisions" implement them.
 
 ### ADR 0022: capacity within the instance limit
@@ -130,10 +130,10 @@ The ADR answers these questions:
 ### ADR 0026: form of the ops agent
 - **Rules only:** a program applies the scaling rules and fills a text template with the numbers. Fully predictable,
   but the "reasoning" is a template, and it is not really an agent.
-- **A language model (Claude) with read-only tools:** the model gets the alerts and metrics, calls read tools
+- **A language model with read-only tools:** the model gets the alerts and metrics, calls read tools
   (alarm states, metric values over the last minutes, cluster and migration status) and must answer in a fixed
-  shape: one action from the list, plus the reasons. Needs an Anthropic API key, kept as a GitHub secret and an SSM
-  parameter, never in the repository. The model is one of the current Claude models, set in configuration.
+  shape: one action from the list, plus the reasons. Needs an API key, kept as a GitHub secret and an SSM
+  parameter, never in the repository. The model is set in configuration.
 - **Amazon Bedrock:** a model inside AWS, no outside key. Must check that the Learner Lab allows it in `us-east-1`.
 - **A mix:** rules compute the facts and the allowed actions, the model picks one of the allowed actions and writes
   the reasons. The model cannot propose something the rules forbid.
@@ -256,9 +256,9 @@ topic. Each run:
    no scale-down at the minimum or while a node-down alarm fires, nothing during a migration or the cooldown.
    Rebalance is allowed when no migration runs and a shard in the ring holds less than 40% or more than 60% of the
    records (the limit of the rebalancing spec).
-3. Sends Claude (Anthropic API, model from configuration) the alarm, the allowed actions and read-only tools:
+3. Sends Gemini (Gemini API, model from configuration) the alarm, the allowed actions and read-only tools:
    `get_metric(name, minutes)` and `get_alarm_states()`, both built on CloudWatch reads and returning only names and
-   numbers. Claude calls them as it needs, at most 8 times, and answers with one action and its reasons in a fixed
+   numbers. Gemini calls them as it needs, at most 8 times, and answers with one action and its reasons in a fixed
    JSON shape.
 4. Checks the answer: one of the allowed actions, with reasons. Anything else, an API error or going over the tool
    limit is replaced by the rules' own proposal, marked as made without the model.
@@ -269,8 +269,8 @@ The function's AWS clients are wrapped so that only CloudWatch `GetMetricData` a
 `GetParameter` for the key, and SNS `Publish` to the proposals topic can be called (ADR 0027). A unit test checks
 this list. The coordinator sends the migration state as a metric (section 5), so the agent needs no SSM Run Command.
 
-The Anthropic API key is the GitHub secret `ANTHROPIC_API_KEY`. The pipeline saves it as the SSM `SecureString`
-parameter `/margosha/anthropic-key`, and the function reads it when it starts. The key is never logged.
+The Gemini API key is the GitHub secret `GEMINI_API_KEY`. The pipeline saves it as the SSM `SecureString`
+parameter `/margosha/gemini-key`, and the function reads it when it starts. The key is never logged.
 
 ### 7. Benchmark
 YCSB runs from the bench client in three phases, using YCSB's `-target` rate: a gradual increase in steps, a sudden
@@ -299,7 +299,7 @@ a CSV and a chart in `m5/benchmark/`. The comparable part uses the M2 workload a
   changes the store, its answer must be an allowed action, and free alarm text never reaches the model (ADR 0027).
 - [The model API key leaks] → Kept as a secret and an SSM parameter, never logged, never in the repository.
 - [`LabRole` denies something an option needs] → Checked with the CLI in `m5/checks/permissions.md`. Bedrock was
-  refused, so the agent uses the Anthropic API (ADR 0026).
+  refused, so the agent uses the Gemini API (ADR 0026).
 
 ## Migration Plan
 
