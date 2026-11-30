@@ -4,6 +4,7 @@ package com.margosha.node.data;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.margosha.api.model.Attributes;
@@ -89,7 +90,7 @@ public final class FakeReplica implements ReplicaClient {
 	}
 
 	@Override
-	public ReplicaMetrics metrics() {
+	public ReplicaMetrics metrics(Set<String> ringShards) {
 		return new ReplicaMetrics(List.of());
 	}
 

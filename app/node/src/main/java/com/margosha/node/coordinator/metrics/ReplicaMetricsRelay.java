@@ -73,7 +73,7 @@ public class ReplicaMetricsRelay implements AutoCloseable {
 				continue;
 			}
 			try {
-				read(replica);
+				read(replica, ring);
 			} catch (RuntimeException e) {
 				log.warn("Could not relay the metrics of replica {}", replica.registration().replicaId(), e);
 			}
@@ -94,14 +94,14 @@ public class ReplicaMetricsRelay implements AutoCloseable {
 						id -> registerUp(replica.shardId(), replica.replicaId(), replica.role())));
 	}
 
-	private void read(ReplicaClient replica) {
+	private void read(ReplicaClient replica, Set<String> ring) {
 		ShardRegistration registration = replica.registration();
 		UpValue isUp = up.computeIfAbsent(registration.replicaId(),
 				id -> registerUp(registration.shardId(), registration.replicaId(), registration.role()));
 		Map<MeterKey, ReplicaValue> own = values.computeIfAbsent(registration.replicaId(), id -> new ConcurrentHashMap<>());
 		ReplicaMetrics metrics;
 		try {
-			metrics = replica.metrics();
+			metrics = replica.metrics(ring);
 		} catch (RuntimeException e) {
 			if (isUp.set(0) != 0) {
 				log.warn("Replica {} of shard {} did not send its metrics: {}", registration.replicaId(),

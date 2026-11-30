@@ -18,10 +18,12 @@ import static org.awaitility.Awaitility.await;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 
 import com.margosha.api.client.CoordinatorClient;
 import com.margosha.api.exception.ApiException;
 import com.margosha.api.model.ErrorCode;
+import com.margosha.api.model.MetricValue;
 import com.margosha.api.model.MigrationStatus;
 import com.margosha.api.model.PrimaryKey;
 import com.margosha.api.model.PullStatus;
@@ -242,6 +244,46 @@ class MigrationTest {
 			assertThat(gauge(coordinator, ClusterMetrics.MIGRATION_COPIED)).isEqualTo(moved.size());
 			assertThat(gauge(coordinator, ClusterMetrics.MIGRATION_LEFT)).isZero();
 		}
+	}
+
+	@Test
+	void afterScaleUpEachShardReportsOnlyRecordsItOwns() {
+		// Arrange
+		try (InProcessNode coordinator = InProcessNode.shardedCoordinator(0, "--margosha.shard.extra=" + SHARD_B,
+				"--margosha.migration.check-interval=200ms", "--margosha.metrics.relay-interval=200ms");
+				InProcessNode shardA = InProcessNode.shardRegisteringWith(SHARD_A, coordinator.address());
+				InProcessNode shardB = InProcessNode.shardRegisteringWith(SHARD_B, coordinator.address())) {
+			List<PrimaryKey> keys = userKeys(1_000);
+
+			// Act
+			List<PrimaryKey> moved = loadAndSwitchOver(coordinator, shardA, shardB, keys);
+
+			// Assert
+			await().atMost(WAIT).untilAsserted(() -> {
+				assertThat(reportedRecords(coordinator, SHARD_A)).isEqualTo(keys.size() - moved.size());
+				assertThat(reportedRecords(coordinator, SHARD_B)).isEqualTo(moved.size()).isBetween(400.0, 600.0);
+			});
+			assertThat(shardA.replica().recordCount()).isEqualTo(keys.size());
+		}
+	}
+
+	@Test
+	void metricsWithoutRingCountEveryRecordTheReplicaHolds() {
+		// Arrange
+		try (InProcessNode shardA = InProcessNode.shard(SHARD_A)) {
+			userKeys(20).forEach(key -> shardA.storage().create(users, key, userAttributes(key)));
+
+			// Act
+			List<MetricValue> metrics = shardA.shardClient().metrics(Set.of()).metrics();
+
+			// Assert
+			assertThat(metrics).filteredOn(metric -> metric.name().equals(ClusterMetrics.RECORDS))
+					.extracting(MetricValue::value).containsExactly(20.0);
+		}
+	}
+
+	private static double reportedRecords(InProcessNode coordinator, String shardId) {
+		return coordinator.meterRegistry().get(ClusterMetrics.RECORDS).tag("shard", shardId).gauge().value();
 	}
 
 	private static double gauge(InProcessNode node, String name) {

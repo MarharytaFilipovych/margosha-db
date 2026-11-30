@@ -29,6 +29,7 @@ import com.margosha.node.shard.replication.leader.ReplicationLeader;
 import com.margosha.node.shard.replication.model.ReplicaIdentity;
 import com.margosha.node.shard.replication.storage.ReplicaStorage;
 import com.margosha.node.shard.service.RecordCopyService;
+import com.margosha.node.shard.service.ReplicaMetricsService;
 import com.margosha.node.shard.service.ReplicaReadService;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;
@@ -63,6 +64,12 @@ public class ShardConfig {
 	@Bean
 	public ReplicaReadService replicaReadService(ReplicaStorage replicaStorage) {
 		return new ReplicaReadService(replicaStorage);
+	}
+
+	@Bean
+	public ReplicaMetricsService replicaMetricsService(MeterRegistry registry, ReplicaStorage replicaStorage,
+			ReplicaIdentity replicaIdentity) {
+		return new ReplicaMetricsService(registry, replicaStorage, replicaIdentity);
 	}
 
 	@Bean

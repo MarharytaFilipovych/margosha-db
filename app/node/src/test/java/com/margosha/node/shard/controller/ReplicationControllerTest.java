@@ -24,6 +24,7 @@ import com.margosha.node.common.metrics.RequestMetrics;
 import com.margosha.node.shard.replication.leader.ReplicationLeader;
 import com.margosha.node.shard.replication.model.ReplicaIdentity;
 import com.margosha.node.shard.replication.storage.ReplicaStorage;
+import com.margosha.node.shard.service.ReplicaMetricsService;
 import com.margosha.node.shard.service.ReplicaReadService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,9 @@ class ReplicationControllerTest {
 
 	@MockitoBean
 	private ReplicaReadService replicaReadService;
+
+	@MockitoBean
+	private ReplicaMetricsService replicaMetricsService;
 
 	@MockitoBean
 	private ReplicationLeader leader;

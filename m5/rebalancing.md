@@ -111,6 +111,10 @@ Why each part is needed:
 The old copies of moved records stay on `shard-a`. They are not deleted, but they are never read again, because the
 coordinator now uses only the new ring. So a key deleted after the switch-over does not come back from `shard-a`.
 
+The record counts in CloudWatch leave the old copies out. The coordinator tells each replica which shards are in the
+ring, and the replica counts only the records that ring gives to its shard. So right after a scale-up the count of
+`shard-a` drops to about half, and the count of `shard-b` grows during the copy.
+
 When `shard-b` is added again later, its old data is cleared first (step 2 of adding). The old copies on `shard-a`
 are not a problem either. If `shard-b` is removed, its records are copied back to `shard-a`, and a newer copy wins
 over the old one there.
@@ -204,6 +208,7 @@ Each step above is checked by an in-process test.
 | Removing a shard | The removed shard's replicas are kept while its records move | `ShardRegistryServiceTest.removedShardLeavesRingButKeepsItsReplicasWhileItsRecordsMove` |
 | Removing a shard | The removed shard's replicas are forgotten when the migration ends | `ShardRegistryServiceTest.removedShardsReplicasAreForgottenWhenMigrationEnds` |
 | Removing a shard | Every record is still readable after the removal | `MigrationTest.removingShardKeepsEveryRecordReadable` |
+| After the switch-over | Each shard reports only the records it owns, while `shard-a` still holds them all | `MigrationTest.afterScaleUpEachShardReportsOnlyRecordsItOwns` |
 | Progress | During the copy, the status shows the shard, and copied + left equals the moved records | `MigrationTest.statusDuringMigrationShowsShardAndRecordsCopiedAndLeft` |
 | Progress | After the copy, the status shows when it completed and nothing left | `MigrationTest.statusAfterMigrationShowsWhenItCompletedAndNothingLeft` |
 

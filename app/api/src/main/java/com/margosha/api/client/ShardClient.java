@@ -12,6 +12,7 @@ import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
 import static com.margosha.api.util.PathConstants.REPLICATION_STATUS;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.web.client.RestClient;
@@ -89,8 +90,10 @@ public class ShardClient {
         return calls.call(HttpMethod.GET, uri(REPLICATION_STATUS), null, ReplicaStatus.class);
     }
 
-    public ReplicaMetrics metrics() {
-        return calls.call(HttpMethod.GET, uri(METRICS), null, ReplicaMetrics.class);
+    public ReplicaMetrics metrics(Set<String> ringShards) {
+        return calls.call(HttpMethod.GET, builder -> builder.path(METRICS)
+                .queryParam("ring", "{ring}")
+                .build(String.join(",", ringShards)), null, ReplicaMetrics.class);
     }
 
     public RecordPage listRecords(RecordRangesRequest request) {

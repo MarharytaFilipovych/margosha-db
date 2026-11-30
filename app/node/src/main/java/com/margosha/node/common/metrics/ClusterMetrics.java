@@ -69,7 +69,7 @@ public final class ClusterMetrics {
 
 	public static void registerRecords(MeterRegistry registry, ReplicaStorage storage) {
 		Gauge.builder(RECORDS, storage, ReplicaStorage::recordCount)
-				.description("Records this replica holds")
+				.description("Records of this replica. The coordinator sends only those its shard owns")
 				.strongReference(true)
 				.register(registry);
 	}

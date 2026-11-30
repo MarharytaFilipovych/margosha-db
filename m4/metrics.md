@@ -118,7 +118,8 @@ aws cloudwatch list-metrics --namespace MargoshaDB --query "Metrics[].MetricName
 - **Kind:** gauge, on every replica.
 - **Tags:** only the node's own (`role`, `shard`, `replica`).
 - **Shows:** how many records the replica holds. Deleted records are not counted. The replicas of one shard should
-  show the same number once the followers have caught up.
+  show the same number once the followers have caught up. Since M5 the coordinator sends only the records the ring gives
+  to the shard, without the old copies that stay after a scale-up.
 - **In CloudWatch:** `margosha.replica.records.value`.
 - **Why:** shows whether the data is spread evenly over the shards.
 

@@ -695,6 +695,16 @@ paths:
       tags: [replication]
       operationId: replicaMetrics
       summary: The replica's metrics, read by the coordinator once a minute
+      parameters:
+        - name: ring
+          in: query
+          required: false
+          description: |
+            The shards in the ring, comma-separated. With it, `margosha.replica.records` counts only the records this
+            ring gives to the replica's shard. Without it, every record the replica holds is counted.
+          schema:
+            type: string
+          example: shard-a,shard-b
       responses:
         '200':
           description: Every store metric of the replica, tagged with its role, shard and replica ID.

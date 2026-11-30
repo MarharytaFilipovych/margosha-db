@@ -5,20 +5,20 @@ import static com.margosha.api.util.PathConstants.REPLICATION_LOG;
 import static com.margosha.api.util.PathConstants.REPLICATION_STATUS;
 import static org.springframework.util.StringUtils.hasText;
 
+import java.util.List;
 import java.util.Map;
 
 import com.margosha.api.model.ReplicaMetrics;
 import com.margosha.api.model.ReplicaStatus;
 import com.margosha.api.model.ReplicationBatch;
-import com.margosha.node.common.metrics.MetricsSnapshot;
 import com.margosha.node.shard.replication.exception.NotLeaderException;
 import com.margosha.node.shard.replication.follower.FollowerReplicator;
 import com.margosha.node.shard.replication.leader.ReplicationLeader;
 import com.margosha.node.shard.replication.model.LogEntry;
 import com.margosha.node.shard.replication.model.ReplicaIdentity;
 import com.margosha.node.shard.replication.storage.ReplicaStorage;
+import com.margosha.node.shard.service.ReplicaMetricsService;
 import com.margosha.node.shard.service.ReplicaReadService;
-import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -39,12 +39,12 @@ public class ReplicationController {
 	private final ReplicaReadService replicaReadService;
 	private final ReplicationLeader leader;
 	private final FollowerReplicator follower;
-	private final MeterRegistry registry;
+	private final ReplicaMetricsService replicaMetricsService;
 
 	public ReplicationController(ReplicaIdentity identity, ReplicaStorage replicaStorage, ReplicaReadService replicaReadService,
 			ObjectProvider<ReplicationLeader> leader, ObjectProvider<FollowerReplicator> follower,
-			MeterRegistry registry) {
-		this.registry = registry;
+			ReplicaMetricsService replicaMetricsService) {
+		this.replicaMetricsService = replicaMetricsService;
 		this.identity = identity;
 		this.replicaStorage = replicaStorage;
 		this.replicaReadService = replicaReadService;
@@ -71,8 +71,8 @@ public class ReplicationController {
 	}
 
 	@GetMapping(METRICS)
-	public ReplicaMetrics metrics() {
-		return new ReplicaMetrics(MetricsSnapshot.of(registry));
+	public ReplicaMetrics metrics(@RequestParam(defaultValue = "") List<String> ring) {
+		return replicaMetricsService.metrics(ring);
 	}
 
 	@GetMapping(REPLICATION_STATUS)

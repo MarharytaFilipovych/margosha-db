@@ -189,6 +189,13 @@ public final class ReplicaStorage implements AutoCloseable {
 		return recordCount.get();
 	}
 
+	public long recordCount(Predicate<PrimaryKey> include) {
+		return tables.values().stream()
+				.flatMap(table -> table.entrySet().stream())
+				.filter(record -> isPresent(record.getValue()) && include.test(record.getKey()))
+				.count();
+	}
+
 	public Optional<String> logId() {
 		return Optional.ofNullable(logId);
 	}

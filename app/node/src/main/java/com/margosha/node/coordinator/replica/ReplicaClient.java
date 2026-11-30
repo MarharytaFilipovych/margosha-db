@@ -1,6 +1,7 @@
 package com.margosha.node.coordinator.replica;
 
 import java.util.List;
+import java.util.Set;
 
 import com.margosha.api.model.Attributes;
 import com.margosha.api.model.PrimaryKey;
@@ -23,7 +24,7 @@ public interface ReplicaClient {
 
 	ReplicaAnswer exists(String table, PrimaryKey key);
 
-	ReplicaMetrics metrics();
+	ReplicaMetrics metrics(Set<String> ringShards);
 
 	void storeCopies(List<ReplicationEntry> records);
 

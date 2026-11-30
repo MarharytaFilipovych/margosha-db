@@ -2,6 +2,7 @@ package com.margosha.node.coordinator.replica;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import com.margosha.api.client.ShardClient;
@@ -79,9 +80,9 @@ public class RemoteReplica implements ReplicaClient {
 	}
 
 	@Override
-	public ReplicaMetrics metrics() {
+	public ReplicaMetrics metrics(@NonNull Set<String> ringShards) {
 		try {
-			return client.metrics();
+			return client.metrics(ringShards);
 		} catch (ResourceAccessException e) {
 			throw ShardUnavailableException.didNotAnswer(registration.shardId(), registration.replicaId());
 		}
