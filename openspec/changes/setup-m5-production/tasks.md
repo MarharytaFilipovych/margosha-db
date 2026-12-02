@@ -56,11 +56,11 @@
 
 ## 8. Ops agent (after ADRs 0027 and 0026)
 
-- [ ] Add the agent in the form ADR 0026 decides, with read-only CloudWatch tools for Claude (at most 8 calls per alert) and its secret read from where the ADR says. Verify the pipeline runs its Python tests, including a test that its wrapped clients allow only the calls listed in ADR 0027
+- [ ] Add the agent in the form ADR 0026 decides, with read-only CloudWatch tools for the model (at most 8 calls per alert) and its secret read from where the ADR says. Verify the pipeline runs its Python tests, including a test that its wrapped clients allow only the calls listed in ADR 0027
 - [ ] Send the migration state and active shards from the coordinator as CloudWatch metrics. Verify they appear in CloudWatch during a migration
-- [ ] Parse the answer into one of scale up, scale down, rebalance or no action, with reasons and inputs, and refuse anything else. Verify tests for each spec scenario with fixed inputs and a fake model: high latency, quiet store, uneven distribution, nothing to do, node down, at the maximum, and the rules' proposal on an API error, an invalid answer or more than 8 tool calls
-- [ ] Prompt injection: an alert text with an instruction. Verify a test that the text never reaches the model, the proposal follows the metrics, and the output says the alert text was ignored
-- [ ] Deliver the proposals through their own SNS topic and log them with their inputs and tool calls, as ADR 0026 decides. Verify a test that a proposal is published to the proposals topic and never to the alerts topic
+- [x] Parse the answer into one of scale up, scale down, rebalance or no action, with reasons and inputs, and refuse anything else. Verify tests for each spec scenario with fixed inputs and a fake model: high latency, quiet store, uneven distribution, nothing to do, node down, at the maximum, and the rules' proposal on an API error, an invalid answer or more than 8 tool calls
+- [x] Prompt injection: an alert text with an instruction. Verify a test that the text never reaches the model, the proposal follows the metrics, and the output says the alert text was ignored
+- [x] Deliver the proposals through their own SNS topic and log them with their inputs and tool calls, as ADR 0026 decides. Verify a test that a proposal is published to the proposals topic and never to the alerts topic
 - [ ] Write `m5/ops_agent.md`: inputs, outputs, limits, setup of the secret, and how to run it. Verify the documented setup runs from a clean checkout
 
 ## 9. Checks on AWS (after groups 2–8)

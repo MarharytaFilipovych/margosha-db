@@ -81,7 +81,19 @@ Parameters:
       Key of the scaling Lambda's zip in the artifacts bucket (releases/<version>/scaling.zip), set by the pipeline.
       Empty on the very first deploy, when the bucket does not exist yet: the Lambda is then created by the next deploy.
 
+  OpsAgentCodeKey:
+    Type: String
+    Default: ""
+    Description: >
+      Key of the ops agent's zip in the artifacts bucket (releases/<version>/ops-agent.zip), set by the pipeline.
+      Empty on the very first deploy, like ScalingCodeKey.
+  OpsAgentModel:
+    Type: String
+    Default: gemini-3.5-flash-lite
+    Description: The Gemini model the ops agent asks through the Gemini API.
+
 Conditions:
+  HasOpsAgentCode: !Not [!Equals [!Ref OpsAgentCodeKey, ""]]
   HasScalingCode: !Not [!Equals [!Ref ScalingCodeKey, ""]]
   HasOperator: !Not [!Equals [!Ref OperatorCidr, ""]]
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
@@ -1589,7 +1601,70 @@ Resources:
       Principal: events.amazonaws.com
       SourceArn: !GetAtt ScalingSchedule.Arn
 
+  ProposalsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-proposals"
+
+  ProposalsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref ProposalsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  OpsAgentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: HasOpsAgentCode
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-ops-agent"
+      RetentionInDays: 30
+
+  OpsAgentFunction:
+    Type: AWS::Lambda::Function
+    Condition: HasOpsAgentCode
+    DependsOn: OpsAgentLogGroup
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-ops-agent"
+      Description: Reads the alert and the metrics and emails a proposal. It never acts.
+      Runtime: python3.12
+      Handler: ops_agent.handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      Timeout: 120
+      MemorySize: 512
+      Code:
+        S3Bucket: !Ref ArtifactsBucket
+        S3Key: !Ref OpsAgentCodeKey
+      Environment:
+        Variables:
+          ALARM_PREFIX: !Sub "${AWS::StackName}-"
+          PROPOSALS_TOPIC: !Ref ProposalsTopic
+          KEY_PARAMETER: /margosha/gemini-key
+          MODEL: !Ref OpsAgentModel
+
+  OpsAgentAlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasOpsAgentCode
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: lambda
+      Endpoint: !GetAtt OpsAgentFunction.Arn
+
+  OpsAgentFromAlertsPermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasOpsAgentCode
+    Properties:
+      FunctionName: !Ref OpsAgentFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref AlertsTopic
+
 Outputs:
+  OpsAgentFunctionName:
+    Condition: HasOpsAgentCode
+    Description: The ops agent. Its log /aws/lambda/<name> keeps the past proposals.
+    Value: !Ref OpsAgentFunction
   AlertsTopicArn:
     Description: The SNS topic the alarms send to.
     Value: !Ref AlertsTopic

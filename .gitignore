@@ -32,3 +32,7 @@ hs_err_pid*
 replay_pid*
 
 .idea/
+
+# Python caches
+__pycache__/
+*.pyc

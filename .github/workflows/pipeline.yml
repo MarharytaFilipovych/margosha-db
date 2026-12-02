@@ -44,7 +44,7 @@ jobs:
       - name: Build and run the tests
         run: ./mvnw --batch-mode verify "-Dmargosha.build.version=${GITHUB_SHA::7}"
 
-      - name: Set up Python 3.12 for the scaling Lambda
+      - name: Set up Python 3.12 for the Lambdas
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -52,6 +52,10 @@ jobs:
       - name: Run the scaling Lambda's tests
         working-directory: .
         run: python -m unittest discover -s lambdas/scaling -v
+
+      - name: Run the ops agent's tests
+        working-directory: .
+        run: python -m unittest discover -s lambdas/ops_agent -v
 
       - name: Keep the jars for the deploy job
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -226,6 +230,23 @@ jobs:
             echo "No scaling Lambda for this deploy: the stack keeps the one it has (none on the first deploy)"
           fi
 
+      - name: Upload the ops agent to releases/<version>/
+        run: |
+          KEY="releases/$VERSION/ops-agent.zip"
+          if [ -z "$ROLLBACK_VERSION" ] && aws s3api head-bucket --bucket "$BUCKET" 2> /dev/null; then
+            python3 -m pip install --quiet --requirement lambdas/ops_agent/requirements.txt --target ops-agent-build \
+              --platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --only-binary=:all:
+            cp lambdas/ops_agent/{aws_limits,facts,gemini,ops_agent,rules}.py ops-agent-build/
+            (cd ops-agent-build && zip -qr ../ops-agent.zip .)
+            aws s3 cp ops-agent.zip "s3://$BUCKET/$KEY" --only-show-errors
+            echo "Uploaded the ops agent to s3://$BUCKET/$KEY"
+            echo "OPS_AGENT_KEY=$KEY" >> "$GITHUB_ENV"
+          elif [ -n "$ROLLBACK_VERSION" ] && aws s3api head-object --bucket "$BUCKET" --key "$KEY" > /dev/null 2>&1; then
+            echo "OPS_AGENT_KEY=$KEY" >> "$GITHUB_ENV"
+          else
+            echo "No ops agent for this deploy: the stack keeps the one it has (none on the first deploy)"
+          fi
+
       - name: Deploy the application stack (margosha-app) with the version
         env:
           ALERT_EMAIL: ${{ vars.MARGOSHA_ALERT_EMAIL }}
@@ -236,6 +257,9 @@ jobs:
           fi
           if [ -n "$SCALING_KEY" ]; then
             overrides+=("ScalingCodeKey=$SCALING_KEY")
+          fi
+          if [ -n "$OPS_AGENT_KEY" ]; then
+            overrides+=("OpsAgentCodeKey=$OPS_AGENT_KEY")
           fi
           # The template is larger than the 51,200 bytes CloudFormation takes directly, so it goes through S3. 
           TEMPLATE_BUCKET="margosha-templates-$(aws sts get-caller-identity --query Account --output text)"
@@ -298,8 +322,19 @@ jobs:
             echo "Saved the agent key in SSM parameter /margosha/agent-key"
           fi
 
+      - name: Save the Gemini API key in SSM
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::The GEMINI_API_KEY secret is not set, so the ops agent sends the rules' proposals, without Gemini."
+          else
+            aws ssm put-parameter --name /margosha/gemini-key --type SecureString --value "$GEMINI_API_KEY" --overwrite > /dev/null
+            echo "Saved the Gemini API key in SSM parameter /margosha/gemini-key"
+          fi
+
       # A deploy restarts all 7 nodes, which would send 7 node-down e-mails. The alarms keep working (the
-      # dashboard shows them), while e-mails are off until the last step turns them on again.
+      # dashboard shows them), while emails are off until the last step turns them on again.
       # If the emails can't be turned off, the deploy still goes on: the cost is a few node-down e-mails.
       - name: Turn the alarm e-mails off while the nodes restart
         run: |
