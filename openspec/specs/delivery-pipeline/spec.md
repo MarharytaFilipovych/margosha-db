@@ -13,7 +13,7 @@ On every push and pull request, the pipeline SHALL build the application and run
 - **THEN** the pipeline fails and nothing is deployed
 
 ### Requirement: Deploy from main
-After the build and tests pass on a push to `main`, or when started by hand, the pipeline SHALL deploy in order: the network stack, the application stack, the application jar, and then reboot the coordinator and every replica so they run the new jar. It SHALL then wait until every node runs the new jar and every replica is registered with the coordinator, and fail otherwise. Stacks with no changes SHALL be left as they are without failing the run.
+After the build and tests pass on a push to `main`, or when started by hand, the pipeline SHALL deploy in order: the network stack, the application stack, the application jar, and then reboot the coordinator and every replica so they run the new jar, including the replicas of shards added by scaling. It SHALL then wait until every node runs the new jar, by asking each node's build-version endpoint, and every replica is registered with the coordinator, and fail otherwise. Stacks with no changes SHALL be left as they are without failing the run.
 
 #### Scenario: Application-only change
 - **WHEN** a commit that changes only application code is pushed to `main`
@@ -30,6 +30,14 @@ After the build and tests pass on a push to `main`, or when started by hand, the
 #### Scenario: New jar does not start
 - **WHEN** a deployed jar fails to start on a node
 - **THEN** the pipeline run fails and names that node
+
+#### Scenario: Deploy while a shard was added by scaling
+- **WHEN** a commit is deployed while the store runs a shard added by scaling
+- **THEN** that shard's replicas also run the new jar after the deploy, and the pipeline waits for them to register
+
+#### Scenario: Deploy during a scaling action
+- **WHEN** a deploy starts while a shard is being added or removed or its records are moving
+- **THEN** the pipeline waits until the action is done, or fails before rebooting any node, as the autoscaling ADR decides
 
 ### Requirement: Versioned releases
 Every deploy SHALL have a version: the commit it was built from. The pipeline SHALL upload the jars to `releases/<version>/` in the artifacts bucket and pass the version to the application stack as its `AppVersion` parameter, and each node SHALL run the jar of the version the stack names.

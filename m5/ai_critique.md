@@ -2,7 +2,7 @@
 
 Dec 3, 2026
 
-**Reviewed:** `openspec/changes/setup-m5-production/` (proposal, design, specs, tasks), ADR 0022–0027, `M5.md`,
+**Reviewed:** `openspec/changes/archive/2026-12-03-setup-m5-production/` (proposal, design, specs, tasks), ADR 0022–0027, `M5.md`,
 `cfn/margosha-app.yaml` (scaling alarms, Lambdas, boot script, dashboard), `.github/workflows/pipeline.yml`,
 `lambdas/scaling`, `lambdas/ops_agent`, `app/ring` (`HashRing`), `app/node` (`MigrationService`, `RingMembership`,
 `RingController`, `RecordCopyService`, `ReplicaStorage`, `FollowerReplicator`, `LastWriteWins`), `m5/autoscaling.md`,

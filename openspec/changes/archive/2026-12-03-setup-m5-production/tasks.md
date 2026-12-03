@@ -85,9 +85,9 @@
 
 ## 12. Deliverables (apply to every milestone)
 
-- [ ] `M5.md` at the repository root and an M5 line in `README.md`: how to bring it up, how to verify it, what changed since M4. Verify the commands run as written in a new lab session
-- [ ] Demo: a scale-up with a migration, the dashboard before and after, and an agent proposal
-- [ ] Transcript of the AI critique of the architecture in `m5/ai_critique.md`
+- [x] `M5.md` at the repository root and an M5 line in `README.md`: how to bring it up, how to verify it, what changed since M4. Verify the commands run as written in a new lab session
+- [x] Demo: a scale-up with a migration, the dashboard before and after, and an agent proposal
+- [x] Transcript of the AI critique of the architecture in `m5/ai_critique.md`
 
 ## Workflow follow-up
 

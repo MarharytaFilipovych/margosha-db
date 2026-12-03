@@ -1,7 +1,7 @@
 # What the M5 options need from the lab roles
 
 Checked on 2026-11-22. The results are for ADR 0023 (how the store scales) and ADR 0026 (what the ops agent is). The
-options are in the M5 [design.md](../../openspec/changes/setup-m5-production/design.md).
+options are in the M5 [design.md](../../openspec/changes/archive/2026-12-03-setup-m5-production/design.md).
 
 Two roles, as in M4 ([m4/checks/permissions.md](../../m4/checks/permissions.md)):
 - **`voclabs`**: my lab user. My CLI, the pipeline and CloudFormation use it.

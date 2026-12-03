@@ -1,6 +1,6 @@
 # M5 benchmark procedure
 
-**Spec:** `benchmarking` in `openspec/changes/setup-m5-production`.
+**Spec:** `benchmarking` in `openspec/changes/archive/2026-12-03-setup-m5-production`.
 
 **Words used here:**
 - **ops/s:** operations a second. **Throughput** is how many operations a second the store really handled.
