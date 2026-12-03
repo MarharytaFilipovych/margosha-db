@@ -26,6 +26,30 @@ class MargoshaDbClientTest {
     }
 
     @Test
+    void insertAnsweredAlreadyExistsCountsAsSaved() {
+        //Arrange
+        ApiException alreadyExists = new ApiException(409, null, null);
+
+        //Act
+        boolean saved = MargoshaDbClient.alreadySaved(alreadyExists);
+
+        //Assert
+        assertThat(saved).isTrue();
+    }
+
+    @Test
+    void insertAnsweredUnavailableDoesNotCountAsSaved() {
+        //Arrange
+        ApiException unavailable = new ApiException(503, null, null);
+
+        //Act
+        boolean saved = MargoshaDbClient.alreadySaved(unavailable);
+
+        //Assert
+        assertThat(saved).isFalse();
+    }
+
+    @Test
     void noAnswerFromTheCoordinatorIsServiceUnavailable() {
         assertThat(MargoshaDbClient.statusFor(new ResourceAccessException("timed out"))).isEqualTo(Status.SERVICE_UNAVAILABLE);
         assertThat(MargoshaDbClient.statusFor(new IllegalStateException("bug"))).isEqualTo(Status.ERROR);

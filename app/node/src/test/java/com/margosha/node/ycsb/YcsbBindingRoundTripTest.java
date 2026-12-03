@@ -144,15 +144,46 @@ class YcsbBindingRoundTripTest {
 	}
 
 	@Test
-	void failedOperationsReturnAnErrorStatus() {
+	void secondInsertOfTheSameKeyCountsAsSavedAndKeepsTheFirstRecord() {
 		// Arrange
-		db.insert(table, "user4", asByteIterators(fields()));
+		Map<String, String> first = fields();
+		db.insert(table, "user4", asByteIterators(first));
 
-		// Act / Assert
-		assertThat(db.insert(table, "user4", asByteIterators(fields()))).isEqualTo(Status.ERROR);
-		assertThat(db.update(table, "missing", asByteIterators(fields()))).isEqualTo(Status.NOT_FOUND);
-		assertThat(db.delete(table, "missing")).isEqualTo(Status.NOT_FOUND);
-		assertThat(db.read("no-such-table", "user4", null, new HashMap<>())).isEqualTo(Status.NOT_FOUND);
+		// Act
+		Status status = db.insert(table, "user4", asByteIterators(fields()));
+
+		// Assert
+		assertThat(status).isEqualTo(Status.OK);
+		Map<String, ByteIterator> result = new HashMap<>();
+		db.read(table, "user4", null, result);
+		assertThat(StringByteIterator.getStringMap(result)).isEqualTo(first);
+	}
+
+	@Test
+	void updateOfAMissingRecordIsNotFound() {
+		// Act
+		Status status = db.update(table, "missing", asByteIterators(fields()));
+
+		// Assert
+		assertThat(status).isEqualTo(Status.NOT_FOUND);
+	}
+
+	@Test
+	void deleteOfAMissingRecordIsNotFound() {
+		// Act
+		Status status = db.delete(table, "missing");
+
+		// Assert
+		assertThat(status).isEqualTo(Status.NOT_FOUND);
+	}
+
+	@Test
+	void readFromAMissingTableIsNotFound() {
+		// Act
+		Status status = db.read("no-such-table", "user4", null, new HashMap<>());
+
+		// Assert
+		assertThat(status).isEqualTo(Status.NOT_FOUND);
 	}
 
 	@Test

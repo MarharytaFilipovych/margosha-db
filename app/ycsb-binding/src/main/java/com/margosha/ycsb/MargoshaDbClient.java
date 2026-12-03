@@ -74,8 +74,18 @@ public class MargoshaDbClient extends DB {
             client.createRecord(table, TableRecord.of(record));
             return Status.OK;
         } catch (RuntimeException e) {
+            if (alreadySaved(e)) {
+                return Status.OK;
+            }
             return failure("insert", table, key, e);
         }
+    }
+
+    static boolean alreadySaved(RuntimeException e) {
+        if (e instanceof ApiException api) {
+            return api.isConflict();
+        }
+        return false;
     }
 
     @Override
