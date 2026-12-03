@@ -61,7 +61,7 @@
 - [x] Parse the answer into one of scale up, scale down, rebalance or no action, with reasons and inputs, and refuse anything else. Verify tests for each spec scenario with fixed inputs and a fake model: high latency, quiet store, uneven distribution, nothing to do, node down, at the maximum, and the rules' proposal on an API error, an invalid answer or more than 8 tool calls
 - [x] Prompt injection: an alert text with an instruction. Verify a test that the text never reaches the model, the proposal follows the metrics, and the output says the alert text was ignored
 - [x] Deliver the proposals through their own SNS topic and log them with their inputs and tool calls, as ADR 0026 decides. Verify a test that a proposal is published to the proposals topic and never to the alerts topic
-- [ ] Write `m5/ops_agent.md`: inputs, outputs, limits, setup of the secret, and how to run it. Verify the documented setup runs from a clean checkout
+- [x] Write `m5/ops_agent.md`: inputs, outputs, limits, setup of the secret, and how to run it. Verify the documented setup runs from a clean checkout
 
 ## 9. Checks on AWS (after groups 2–8)
 
@@ -80,8 +80,8 @@
 
 ## 11. End-to-end checks
 
-- [ ] Fresh deploy from the pipeline into an account where only `margosha-vpc` exists. Verify all starting nodes come up, every replica registers, the scaling resources, alarms and dashboard exist, and the store works with no manual console steps beyond those the ADRs document
-- [ ] Run `openspec validate setup-m5-production --strict`. Verify it passes
+- [x] Fresh deploy from the pipeline into an account where only `margosha-vpc` exists. Verify all starting nodes come up, every replica registers, the scaling resources, alarms and dashboard exist, and the store works with no manual console steps beyond those the ADRs document
+- [x] Run `openspec validate setup-m5-production --strict`. Verify it passes
 
 ## 12. Deliverables (apply to every milestone)
 
