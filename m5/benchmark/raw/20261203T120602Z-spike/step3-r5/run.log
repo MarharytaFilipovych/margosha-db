@@ -1,0 +1,105 @@
+Command line: -t -target 5 -p maxexecutiontime=300 -db com.margosha.ycsb.MargoshaDbClient -P /opt/ycsb/workloads/workloada -p margosha.url=http://10.0.0.14:8080 -p margosha.partitionkey=ycsb_key -p table=usertable -p recordcount=100000 -p operationcount=100000000 -threads 16 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+Maximum execution time specified as: 300 secs
+2026-12-03 12:07:17:238 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-16" DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-17" DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Exception in thread "Thread-9" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-15" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-14" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-7" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-8" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-6" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Exception in thread "Thread-12" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Exception in thread "Thread-2" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Exception in thread "Thread-11" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Exception in thread "Thread-5" DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-13" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-4" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Exception in thread "Thread-3" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+Exception in thread "Thread-10" java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.Random.nextInt(Random.java:557)
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt(ThreadLocalRandom.java:468)
+	at site.ycsb.ClientThread.run(ClientThread.java:113)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Could not wait until max specified time, TerminatorThread interrupted.
+2026-12-03 12:07:17:873 0 sec: 0 operations; est completion in 106751991167300 days 15 hours 

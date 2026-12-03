@@ -1,0 +1,38 @@
+Command line: -t -target 40 -p maxexecutiontime=120 -db com.margosha.ycsb.MargoshaDbClient -P /opt/ycsb/workloads/workloada -p margosha.url=http://10.0.0.14:8080 -p margosha.partitionkey=ycsb_key -p table=usertable -p recordcount=100000 -p operationcount=100000000 -threads 16 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+Maximum execution time specified as: 120 secs
+2026-12-03 10:49:03:927 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-03 10:49:13:739 10 sec: 362 operations; 36.2 current ops/sec; est completion in 31 days 23 hours [READ: Count=182, Max=387071, Min=5784, Avg=38031.75, 90=63007, 99=280831, 99.9=387071, 99.99=387071] [UPDATE: Count=180, Max=407039, Min=11488, Avg=40932.18, 90=57791, 99=309247, 99.9=407039, 99.99=407039] 
+2026-12-03 10:49:23:739 20 sec: 762 operations; 40 current ops/sec; est completion in 30 days 9 hours [READ: Count=189, Max=70335, Min=4820, Avg=22198.85, 90=47551, 99=69375, 99.9=70335, 99.99=70335] [UPDATE: Count=211, Max=75583, Min=10344, Avg=28103.11, 90=46655, 99=68351, 99.9=75583, 99.99=75583] 
+2026-12-03 10:49:33:739 30 sec: 1162 operations; 40 current ops/sec; est completion in 29 days 21 hours [READ: Count=209, Max=77439, Min=4640, Avg=22381.71, 90=42207, 99=69503, 99.9=77439, 99.99=77439] [UPDATE: Count=191, Max=66495, Min=10544, Avg=27402.12, 90=44895, 99=60511, 99.9=66495, 99.99=66495] 
+2026-12-03 10:49:43:739 40 sec: 1562 operations; 40 current ops/sec; est completion in 29 days 15 hours [READ: Count=187, Max=64447, Min=4292, Avg=20870.98, 90=39583, 99=58143, 99.9=64447, 99.99=64447] [UPDATE: Count=213, Max=74367, Min=10576, Avg=29167.74, 90=47071, 99=68735, 99.9=74367, 99.99=74367] 
+2026-12-03 10:49:53:739 50 sec: 1962 operations; 40 current ops/sec; est completion in 29 days 11 hours [READ: Count=191, Max=79999, Min=4276, Avg=25068.54, 90=47551, 99=70719, 99.9=79999, 99.99=79999] [UPDATE: Count=209, Max=72511, Min=10184, Avg=28829.78, 90=52607, 99=65407, 99.9=72511, 99.99=72511] 
+2026-12-03 10:50:03:739 60 sec: 2309 operations; 34.7 current ops/sec; est completion in 30 days 1 hour [READ: Count=186, Max=1147903, Min=4484, Avg=89018.45, 90=128575, 99=1010687, 99.9=1147903, 99.99=1147903] [UPDATE: Count=161, Max=1437695, Min=10344, Avg=174465.86, 90=607743, 99=1283071, 99.9=1437695, 99.99=1437695] 
+2026-12-03 10:50:13:739 70 sec: 2762 operations; 45.3 current ops/sec; est completion in 29 days 7 hours [READ: Count=239, Max=675839, Min=4260, Avg=80958.26, 90=224639, 99=505855, 99.9=675839, 99.99=675839] [UPDATE: Count=214, Max=1016319, Min=10744, Avg=144646.36, 90=464127, 99=740863, 99.9=1016319, 99.99=1016319] 
+2026-12-03 10:50:23:739 80 sec: 3162 operations; 40 current ops/sec; est completion in 29 days 6 hours [READ: Count=206, Max=78335, Min=4094, Avg=23764.93, 90=48543, 99=66047, 99.9=78335, 99.99=78335] [UPDATE: Count=194, Max=72255, Min=10408, Avg=29298.41, 90=50719, 99=68799, 99.9=72255, 99.99=72255] 
+2026-12-03 10:50:33:739 90 sec: 3562 operations; 40 current ops/sec; est completion in 29 days 5 hours [READ: Count=207, Max=81087, Min=3686, Avg=21408.67, 90=44831, 99=67711, 99.9=81087, 99.99=81087] [UPDATE: Count=193, Max=79935, Min=10248, Avg=29954.4, 90=54559, 99=74367, 99.9=79935, 99.99=79935] 
+2026-12-03 10:50:43:739 100 sec: 3962 operations; 40 current ops/sec; est completion in 29 days 5 hours [READ: Count=203, Max=72447, Min=4084, Avg=23329.13, 90=43359, 99=65439, 99.9=72447, 99.99=72447] [UPDATE: Count=197, Max=81407, Min=9512, Avg=30186.05, 90=51647, 99=78335, 99.9=81407, 99.99=81407] 
+2026-12-03 10:50:53:739 110 sec: 4362 operations; 40 current ops/sec; est completion in 29 days 4 hours [READ: Count=210, Max=81791, Min=4204, Avg=22685.91, 90=43327, 99=65663, 99.9=81791, 99.99=81791] [UPDATE: Count=190, Max=83263, Min=8744, Avg=28191.64, 90=47487, 99=62239, 99.9=83263, 99.99=83263] 
+2026-12-03 10:51:03:739 120 sec: 4740 operations; 37.8 current ops/sec; est completion in 29 days 7 hours [READ: Count=209, Max=952831, Min=4464, Avg=77477.09, 90=159615, 99=878079, 99.9=952831, 99.99=952831] [UPDATE: Count=169, Max=1397759, Min=10192, Avg=100289.25, 90=189951, 99=1212415, 99.9=1397759, 99.99=1397759] 
+Maximum time elapsed. Requesting stop for the workload.
+Stop requested for workload. Now Joining!
+2026-12-03 10:51:04:142 120 sec: 4752 operations; 29.78 current ops/sec; est completion in 29 days 7 hours [READ: Count=7, Max=630271, Min=79936, Avg=274957.71, 90=561663, 99=630271, 99.9=630271, 99.99=630271] [CLEANUP: Count=16, Max=1, Min=0, Avg=0.62, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=5, Max=559103, Min=62528, Avg=209865.6, 90=559103, 99=559103, 99.9=559103, 99.99=559103] 

@@ -1,0 +1,32 @@
+Command line: -t -target 80 -p maxexecutiontime=60 -db com.margosha.ycsb.MargoshaDbClient -P /opt/ycsb/workloads/workloada -p margosha.url=http://10.0.0.14:8080 -p margosha.partitionkey=ycsb_key -p table=usertable -p recordcount=100000 -p operationcount=100000000 -threads 16 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+Maximum execution time specified as: 60 secs
+2026-12-03 13:47:49:148 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-03 13:47:59:007 10 sec: 729 operations; 72.89 current ops/sec; est completion in 15 days 21 hours [READ: Count=369, Max=650239, Min=4752, Avg=96939.98, 90=199295, 99=499711, 99.9=650239, 99.99=650239] [UPDATE: Count=360, Max=694783, Min=15648, Avg=178657.52, 90=351487, 99=579583, 99.9=694783, 99.99=694783] 
+2026-12-03 13:48:09:007 20 sec: 1432 operations; 70.3 current ops/sec; est completion in 16 days 3 hours [READ: Count=359, Max=1930239, Min=3936, Avg=148308.07, 90=360959, 99=1125375, 99.9=1930239, 99.99=1930239] [UPDATE: Count=344, Max=1994751, Min=11088, Avg=276468.79, 90=522751, 99=1624063, 99.9=1994751, 99.99=1994751] 
+2026-12-03 13:48:19:007 30 sec: 2328 operations; 89.61 current ops/sec; est completion in 14 days 21 hours [READ: Count=431, Max=791551, Min=3888, Avg=71761.78, 90=132095, 99=413183, 99.9=791551, 99.99=791551] [UPDATE: Count=465, Max=964607, Min=15360, Avg=147344.46, 90=235519, 99=779263, 99.9=964607, 99.99=964607] 
+2026-12-03 13:48:29:007 40 sec: 3136 operations; 80.79 current ops/sec; est completion in 14 days 18 hours [READ: Count=397, Max=534527, Min=4732, Avg=95548.1, 90=250367, 99=424703, 99.9=534527, 99.99=534527] [UPDATE: Count=411, Max=619007, Min=10976, Avg=154548.13, 90=308735, 99=509439, 99.9=619007, 99.99=619007] 
+2026-12-03 13:48:39:007 50 sec: 3931 operations; 79.51 current ops/sec; est completion in 14 days 17 hours [READ: Count=433, Max=577535, Min=3830, Avg=75962.42, 90=151807, 99=467199, 99.9=577535, 99.99=577535] [UPDATE: Count=362, Max=787455, Min=12720, Avg=132633.87, 90=252927, 99=523519, 99.9=787455, 99.99=787455] 
+2026-12-03 13:48:49:007 60 sec: 4727 operations; 79.6 current ops/sec; est completion in 14 days 16 hours [READ: Count=404, Max=487167, Min=4492, Avg=73489.97, 90=145151, 99=380671, 99.9=487167, 99.99=487167] [UPDATE: Count=392, Max=570367, Min=10496, Avg=145188.06, 90=289023, 99=511487, 99.9=570367, 99.99=570367] 
+Maximum time elapsed. Requesting stop for the workload.
+Stop requested for workload. Now Joining!
+2026-12-03 13:48:49:207 60 sec: 4739 operations; 60 current ops/sec; est completion in 14 days 16 hours [READ: Count=4, Max=188671, Min=92992, Avg=140240, 90=188671, 99=188671, 99.9=188671, 99.99=188671] [CLEANUP: Count=16, Max=9, Min=0, Avg=1.44, 90=1, 99=9, 99.9=9, 99.99=9] [UPDATE: Count=8, Max=234239, Min=144768, Avg=183616, 90=225919, 99=234239, 99.9=234239, 99.99=234239] 

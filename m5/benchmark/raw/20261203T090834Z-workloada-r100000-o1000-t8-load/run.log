@@ -1,0 +1,26 @@
+Command line: -t -db com.margosha.ycsb.MargoshaDbClient -P /opt/ycsb/workloads/workloada -p margosha.url=http://10.0.0.14:8080 -p margosha.partitionkey=ycsb_key -p table=usertable -p recordcount=100000 -p operationcount=1000 -threads 8 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-03 09:24:33:586 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+margosha: update usertable/user6501654980553360242 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user6501654980553360242 not found in table usertable
+margosha: update usertable/user6501654980553360242 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user6501654980553360242 not found in table usertable
+margosha: update usertable/user308033866854654740 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user308033866854654740 not found in table usertable
+margosha: read usertable/user7415082564740633778 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user7415082564740633778 not found in table usertable
+margosha: read usertable/user918367029970588807 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user918367029970588807 not found in table usertable
+margosha: update usertable/user2771447448476751487 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user2771447448476751487 not found in table usertable
+margosha: read usertable/user8143018844438817408 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user8143018844438817408 not found in table usertable
+margosha: read usertable/user2127179272905964971 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user2127179272905964971 not found in table usertable
+margosha: read usertable/user5139622272041693899 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user5139622272041693899 not found in table usertable
+margosha: update usertable/user6501654980553360242 -> NOT_FOUND: HTTP 404 RECORD_NOT_FOUND: Record user6501654980553360242 not found in table usertable
+2026-12-03 09:24:43:488 10 sec: 541 operations; 54.1 current ops/sec; est completion in 9 second [UPDATE-FAILED: Count=77, Max=711167, Min=8160, Avg=149682.57, 90=424447, 99=649215, 99.9=711167, 99.99=711167] [READ: Count=204, Max=719871, Min=8624, Avg=108325.75, 90=235647, 99=613887, 99.9=719871, 99.99=719871] [UPDATE: Count=203, Max=1179647, Min=25056, Avg=162128.67, 90=399103, 99=708607, 99.9=1179647, 99.99=1179647] [READ-FAILED: Count=58, Max=700415, Min=25296, Avg=128766.76, 90=273919, 99=558079, 99.9=700415, 99.99=700415] 
+2026-12-03 09:24:51:721 18 sec: 1000 operations; 55.76 current ops/sec; [UPDATE-FAILED: Count=39, Max=713215, Min=11448, Avg=159843.08, 90=341503, 99=713215, 99.9=713215, 99.99=713215] [READ: Count=189, Max=490751, Min=6424, Avg=89590.03, 90=186623, 99=440319, 99.9=490751, 99.99=490751] [CLEANUP: Count=8, Max=1, Min=0, Avg=0.25, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=163, Max=927743, Min=11216, Avg=149382.43, 90=319743, 99=642559, 99.9=927743, 99.99=927743] [READ-FAILED: Count=67, Max=518911, Min=8912, Avg=117341.61, 90=228351, 99=516607, 99.9=518911, 99.99=518911] 

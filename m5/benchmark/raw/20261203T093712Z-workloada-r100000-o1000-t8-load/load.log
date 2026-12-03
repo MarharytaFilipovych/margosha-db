@@ -1,0 +1,113 @@
+Command line: -load -p core_workload_insertion_retry_limit=5 -p core_workload_insertion_retry_interval=3 -db com.margosha.ycsb.MargoshaDbClient -P /opt/ycsb/workloads/workloada -p margosha.url=http://10.0.0.14:8080 -p margosha.partitionkey=ycsb_key -p table=usertable -p recordcount=100000 -p operationcount=1000 -threads 8 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-03 09:37:14:864 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-03 09:37:24:749 10 sec: 680 operations; 67.99 current ops/sec; est completion in 24 minutes [INSERT: Count=680, Max=639999, Min=24064, Avg=107865.32, 90=158847, 99=631807, 99.9=636927, 99.99=639999] 
+2026-12-03 09:37:34:748 20 sec: 1464 operations; 78.41 current ops/sec; est completion in 22 minutes [INSERT: Count=784, Max=422143, Min=17584, Avg=102519.47, 90=182399, 99=365055, 99.9=420351, 99.99=422143] 
+2026-12-03 09:37:44:748 30 sec: 2232 operations; 76.8 current ops/sec; est completion in 21 minutes [INSERT: Count=768, Max=362239, Min=16544, Avg=103851.79, 90=182911, 99=278783, 99.9=325119, 99.99=362239] 
+2026-12-03 09:37:54:748 40 sec: 2988 operations; 75.6 current ops/sec; est completion in 21 minutes [INSERT: Count=756, Max=355583, Min=14600, Avg=105781.04, 90=163583, 99=241535, 99.9=296447, 99.99=355583] 
+2026-12-03 09:38:04:748 50 sec: 3735 operations; 74.7 current ops/sec; est completion in 21 minutes [INSERT: Count=747, Max=478207, Min=18080, Avg=107565.01, 90=184319, 99=408319, 99.9=477439, 99.99=478207] 
+2026-12-03 09:38:14:748 60 sec: 4458 operations; 72.3 current ops/sec; est completion in 21 minutes [INSERT: Count=723, Max=869887, Min=17216, Avg=109376.84, 90=230143, 99=553983, 99.9=591871, 99.99=869887] 
+2026-12-03 09:38:24:748 70 sec: 5144 operations; 68.6 current ops/sec; est completion in 21 minutes [INSERT: Count=686, Max=968703, Min=18112, Avg=117582.44, 90=185087, 99=800255, 99.9=964607, 99.99=968703] 
+2026-12-03 09:38:34:749 80 sec: 5980 operations; 83.6 current ops/sec; est completion in 20 minutes [INSERT: Count=837, Max=777215, Min=11688, Avg=95950.21, 90=157823, 99=321535, 99.9=752639, 99.99=777215] 
+2026-12-03 09:38:44:748 90 sec: 6776 operations; 79.6 current ops/sec; est completion in 20 minutes [INSERT: Count=795, Max=517375, Min=14232, Avg=100327.21, 90=200447, 99=331519, 99.9=454399, 99.99=517375] 
+2026-12-03 09:38:54:749 100 sec: 7563 operations; 78.7 current ops/sec; est completion in 20 minutes [INSERT: Count=787, Max=649215, Min=16832, Avg=99606.62, 90=193535, 99=425471, 99.9=548863, 99.99=649215] 
+2026-12-03 09:39:04:748 110 sec: 8320 operations; 75.7 current ops/sec; est completion in 20 minutes [INSERT: Count=757, Max=1254399, Min=15616, Avg=107641.09, 90=189183, 99=601087, 99.9=1231871, 99.99=1254399] 
+2026-12-03 09:39:14:748 120 sec: 9268 operations; 94.8 current ops/sec; est completion in 19 minutes [INSERT: Count=948, Max=545791, Min=14168, Avg=84370.61, 90=168191, 99=343551, 99.9=463615, 99.99=545791] 
+2026-12-03 09:39:24:748 130 sec: 10140 operations; 87.2 current ops/sec; est completion in 19 minutes [INSERT: Count=872, Max=457471, Min=11704, Avg=91665.98, 90=167295, 99=345343, 99.9=455935, 99.99=457471] 
+2026-12-03 09:39:34:749 140 sec: 10972 operations; 83.2 current ops/sec; est completion in 18 minutes [INSERT: Count=832, Max=803327, Min=14288, Avg=96441.97, 90=175999, 99=355583, 99.9=782335, 99.99=803327] 
+2026-12-03 09:39:44:749 150 sec: 11958 operations; 98.6 current ops/sec; est completion in 18 minutes [INSERT: Count=986, Max=267775, Min=11288, Avg=80902.09, 90=140543, 99=209407, 99.9=266239, 99.99=267775] 
+2026-12-03 09:39:54:748 160 sec: 13206 operations; 124.8 current ops/sec; est completion in 17 minutes [INSERT: Count=1248, Max=352767, Min=11624, Avg=64009.99, 90=109951, 99=216831, 99.9=332287, 99.99=352767] 
+2026-12-03 09:40:04:748 170 sec: 14242 operations; 103.6 current ops/sec; est completion in 17 minutes [INSERT: Count=1036, Max=852991, Min=11864, Avg=77369.34, 90=122751, 99=806399, 99.9=849919, 99.99=852991] 
+2026-12-03 09:40:14:748 180 sec: 15393 operations; 115.1 current ops/sec; est completion in 16 minutes [INSERT: Count=1151, Max=317183, Min=12712, Avg=69587.57, 90=122623, 99=238719, 99.9=285439, 99.99=317183] 
+2026-12-03 09:40:24:748 190 sec: 16580 operations; 118.7 current ops/sec; est completion in 15 minutes [INSERT: Count=1187, Max=349695, Min=13600, Avg=67542.49, 90=111359, 99=197631, 99.9=253055, 99.99=349695] 
+2026-12-03 09:40:34:748 200 sec: 17694 operations; 111.4 current ops/sec; est completion in 15 minutes [INSERT: Count=1114, Max=384767, Min=12504, Avg=71755.01, 90=128959, 99=267263, 99.9=361983, 99.99=384767] 
+2026-12-03 09:40:44:748 210 sec: 18798 operations; 110.4 current ops/sec; est completion in 15 minutes [INSERT: Count=1104, Max=373247, Min=11568, Avg=72201.22, 90=127423, 99=260095, 99.9=357631, 99.99=373247] 
+2026-12-03 09:40:54:748 220 sec: 19860 operations; 106.2 current ops/sec; est completion in 14 minutes [INSERT: Count=1062, Max=673791, Min=14360, Avg=75647.79, 90=144639, 99=312063, 99.9=594943, 99.99=673791] 
+2026-12-03 09:41:04:748 230 sec: 20926 operations; 106.6 current ops/sec; est completion in 14 minutes [INSERT: Count=1066, Max=840191, Min=12976, Avg=74958.65, 90=118847, 99=353535, 99.9=834047, 99.99=840191] 
+2026-12-03 09:41:14:748 240 sec: 22097 operations; 117.1 current ops/sec; est completion in 14 minutes [INSERT: Count=1171, Max=391679, Min=10232, Avg=68363.97, 90=119999, 99=235135, 99.9=347647, 99.99=391679] 
+2026-12-03 09:41:24:748 250 sec: 23197 operations; 110 current ops/sec; est completion in 13 minutes [INSERT: Count=1100, Max=687103, Min=11600, Avg=69926.91, 90=129791, 99=317183, 99.9=489983, 99.99=687103] 
+2026-12-03 09:41:34:748 260 sec: 23964 operations; 76.7 current ops/sec; est completion in 13 minutes [INSERT: Count=767, Max=638975, Min=14008, Avg=108360.38, 90=239487, 99=548351, 99.9=614399, 99.99=638975] 
+2026-12-03 09:41:44:749 270 sec: 24797 operations; 83.3 current ops/sec; est completion in 13 minutes [INSERT: Count=833, Max=1098751, Min=13032, Avg=90468.51, 90=180479, 99=633343, 99.9=970751, 99.99=1098751] 
+margosha: insert usertable/user8454683846477327423 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: insert usertable/user3642199094482780376 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: insert usertable/user1911801481029724572 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: insert usertable/user8261662613779168389 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+Retrying insertion, retry count: 1
+margosha: insert usertable/user5777046146813597243 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+Retrying insertion, retry count: 1
+Retrying insertion, retry count: 1
+margosha: insert usertable/user4242354092540130342 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: insert usertable/user1312415332878418425 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+Retrying insertion, retry count: 1
+Retrying insertion, retry count: 1
+margosha: insert usertable/user2706893188360619622 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+Retrying insertion, retry count: 1
+Retrying insertion, retry count: 1
+Retrying insertion, retry count: 1
+margosha: insert usertable/user8454683846477327423 -> ERROR: HTTP 409 RECORD_ALREADY_EXISTS: Record user8454683846477327423 already exists in table usertable
+Retrying insertion, retry count: 2
+margosha: insert usertable/user8261662613779168389 -> ERROR: HTTP 409 RECORD_ALREADY_EXISTS: Record user8261662613779168389 already exists in table usertable
+Retrying insertion, retry count: 2
+Retrying insertion, retry count: 2
+Retrying insertion, retry count: 2
+Retrying insertion, retry count: 2
+Retrying insertion, retry count: 2
+Retrying insertion, retry count: 2
+Retrying insertion, retry count: 3
+Retrying insertion, retry count: 3
+Retrying insertion, retry count: 3
+Retrying insertion, retry count: 3
+Retrying insertion, retry count: 3
+Retrying insertion, retry count: 3
+Retrying insertion, retry count: 3
+2026-12-03 09:41:54:749 280 sec: 24875 operations; 7.8 current ops/sec; est completion in 14 minutes [INSERT: Count=78, Max=704511, Min=10192, Avg=54165.38, 90=85375, 99=418303, 99.9=704511, 99.99=704511] [INSERT-FAILED: Count=22, Max=2920447, Min=11768, Avg=1144240.55, 90=2918399, 99=2920447, 99.9=2920447, 99.99=2920447] 
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 4
+Retrying insertion, retry count: 5
+Retrying insertion, retry count: 5
+Retrying insertion, retry count: 5
+Retrying insertion, retry count: 5
+Retrying insertion, retry count: 5
+Retrying insertion, retry count: 5
+Retrying insertion, retry count: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+Error inserting, not retrying any more. number of attempts: 6Insertion Retry Limit: 5
+2026-12-03 09:42:04:748 290 sec: 25079 operations; 20.4 current ops/sec; est completion in 14 minutes [CLEANUP: Count=7, Max=1, Min=0, Avg=0.43, 90=1, 99=1, 99.9=1, 99.99=1] [INSERT: Count=204, Max=550911, Min=9632, Avg=48930.18, 90=141055, 99=433407, 99.9=550911, 99.99=550911] [INSERT-FAILED: Count=21, Max=429055, Min=6128, Avg=105151.52, 90=330495, 99=429055, 99.9=429055, 99.99=429055] 
+2026-12-03 09:42:14:748 300 sec: 25337 operations; 25.8 current ops/sec; est completion in 14 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=258, Max=424447, Min=9024, Avg=38833.19, 90=85439, 99=343551, 99.9=424447, 99.99=424447] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:42:24:748 310 sec: 25591 operations; 25.4 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=254, Max=274943, Min=8816, Avg=39342.19, 90=84671, 99=223487, 99.9=274943, 99.99=274943] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:42:34:748 320 sec: 25888 operations; 29.7 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=297, Max=246527, Min=9176, Avg=33651.27, 90=69247, 99=174463, 99.9=246527, 99.99=246527] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:42:44:748 330 sec: 26126 operations; 23.8 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=238, Max=342783, Min=8056, Avg=42079.59, 90=88511, 99=233599, 99.9=342783, 99.99=342783] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:42:54:748 340 sec: 26381 operations; 25.5 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=255, Max=270847, Min=8936, Avg=39183.44, 90=92415, 99=172927, 99.9=270847, 99.99=270847] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:43:04:748 350 sec: 26980 operations; 59.9 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=599, Max=207487, Min=8336, Avg=16669.89, 90=23343, 99=87743, 99.9=176255, 99.99=207487] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:43:14:748 360 sec: 27667 operations; 68.7 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=687, Max=57951, Min=8896, Avg=14562.6, 90=20527, 99=36543, 99.9=54847, 99.99=57951] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:43:24:749 370 sec: 28338 operations; 67.1 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=671, Max=51551, Min=8448, Avg=14870.22, 90=21183, 99=32831, 99.9=43039, 99.99=51551] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:43:34:748 380 sec: 28953 operations; 61.5 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=615, Max=53375, Min=8752, Avg=16263.41, 90=22063, 99=30927, 99.9=49887, 99.99=53375] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:43:44:748 390 sec: 29607 operations; 65.4 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=655, Max=33567, Min=8512, Avg=15267.71, 90=21151, 99=27775, 99.9=32831, 99.99=33567] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:43:54:748 400 sec: 30246 operations; 63.9 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=638, Max=42079, Min=8608, Avg=15661.96, 90=21951, 99=31183, 99.9=41599, 99.99=42079] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:44:04:748 410 sec: 30892 operations; 64.6 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=646, Max=112831, Min=8456, Avg=15454.59, 90=23407, 99=52159, 99.9=85119, 99.99=112831] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:44:14:748 420 sec: 31607 operations; 71.5 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=715, Max=58623, Min=8400, Avg=13976.13, 90=20159, 99=28079, 99.9=35263, 99.99=58623] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:44:24:748 430 sec: 32276 operations; 66.9 current ops/sec; est completion in 15 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=669, Max=36863, Min=8640, Avg=14944.99, 90=20751, 99=28975, 99.9=34175, 99.99=36863] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:44:34:748 440 sec: 32916 operations; 64 current ops/sec; est completion in 14 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=640, Max=57439, Min=8520, Avg=15600.88, 90=21471, 99=29855, 99.9=43167, 99.99=57439] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:44:44:748 450 sec: 33597 operations; 68.1 current ops/sec; est completion in 14 minutes [CLEANUP: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=681, Max=35743, Min=8488, Avg=14660.25, 90=20671, 99=27535, 99.9=33663, 99.99=35743] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 
+2026-12-03 09:44:54:618 459 sec: 34207 operations; 61.8 current ops/sec; est completion in 14 minutes [CLEANUP: Count=1, Max=0, Min=0, Avg=0, 90=0, 99=0, 99.9=0, 99.99=0] [INSERT: Count=610, Max=43263, Min=8232, Avg=16199.57, 90=21951, 99=30863, 99.9=36095, 99.99=43263] [INSERT-FAILED: Count=0, Max=0, Min=9223372036854775807, Avg=NaN, 90=0, 99=0, 99.9=0, 99.99=0] 

@@ -6,11 +6,18 @@
 # ...except YCSB's progress logs, which are part of the benchmark results
 !m2/benchmark/raw/**/*.log
 !m3/benchmark/raw/**/*.log
+!m5/benchmark/raw/**/*.log
 
 # Data folders of nodes run on a local machine (README, "Run it on your machine")
 app/data/
 
 app/node/data/
+
+# Maven build output
+target/
+app/.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
 
 # BlueJ files
 *.ctxt
@@ -31,7 +38,33 @@ app/node/data/
 hs_err_pid*
 replay_pid*
 
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
 .idea/
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+app/nbproject/private/
+app/nbbuild/
+app/dist/
+app/nbdist/
+app/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
 
 # Python caches
 __pycache__/
