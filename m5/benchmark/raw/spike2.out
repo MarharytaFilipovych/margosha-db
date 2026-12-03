@@ -1,0 +1,40 @@
+Phase spike: 5:300,80:60,5:300,80:600,5:300, 16 threads. Results: /home/ec2-user/results/20261203T134240Z-spike
+
+=== spike step 1: 5 ops/s for 300 s with 5 threads, from 2026-12-03T13:42:40Z
+[OVERALL], Throughput(ops/sec), 4.970889539851904
+[READ], 99thPercentileLatency(us), 72639
+[UPDATE], 99thPercentileLatency(us), 61983
+No failed operations.
+
+=== spike step 2: 80 ops/s for 60 s with 16 threads, from 2026-12-03T13:47:45Z
+[OVERALL], Throughput(ops/sec), 78.71962259763127
+[READ], 99thPercentileLatency(us), 613887
+[UPDATE], 99thPercentileLatency(us), 840703
+No failed operations.
+
+=== spike step 3: 5 ops/s for 300 s with 5 threads, from 2026-12-03T13:48:49Z
+[OVERALL], Throughput(ops/sec), 4.9709419203918275
+[READ], 99thPercentileLatency(us), 591871
+[UPDATE], 99thPercentileLatency(us), 563711
+No failed operations.
+
+=== spike step 4: 80 ops/s for 600 s with 16 threads, from 2026-12-03T13:53:54Z
+[OVERALL], Throughput(ops/sec), 51.76978379077768
+[READ], 99thPercentileLatency(us), 521215
+[UPDATE], 99thPercentileLatency(us), 1433599
+FAILED OPERATIONS:
+
+=== spike step 5: 5 ops/s for 300 s with 5 threads, from 2026-12-03T14:04:01Z
+[OVERALL], Throughput(ops/sec), 4.973849859601027
+[READ], 99thPercentileLatency(us), 198783
+[UPDATE], 99thPercentileLatency(us), 200703
+FAILED OPERATIONS:
+
+Phase spike done.
+step rate_ops_per_second seconds start_utc end_utc
+1 5 300 2026-12-03T13:42:40Z 2026-12-03T13:47:45Z
+2 80 60 2026-12-03T13:47:45Z 2026-12-03T13:48:49Z
+3 5 300 2026-12-03T13:48:49Z 2026-12-03T13:53:54Z
+4 80 600 2026-12-03T13:53:54Z 2026-12-03T14:04:01Z
+5 5 300 2026-12-03T14:04:01Z 2026-12-03T14:09:07Z
+Results: /home/ec2-user/results/20261203T134240Z-spike

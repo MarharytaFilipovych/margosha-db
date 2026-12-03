@@ -1,0 +1,45 @@
+Bench client in unlimited credit mode: its CPU is not held back, so its credits (60.483899533333336) are not checked.
+Results: /home/ec2-user/results/20261203T121735Z-sustained/step1-r60
+Version c95691d, N=3, W=2, R=2
+Binding: s3://margosha-artifacts-797089401427/releases/c95691d/margosha-ycsb-binding.jar, sha256 475db9b418920bc5
+Running workloada with 16 threads, target 60 ops/s, time limit 1800 s...
+
+== run ==
+[OVERALL], RunTime(ms), 1804824
+[OVERALL], Throughput(ops/sec), 42.86678368638715
+[READ], Operations, 37893
+[READ], AverageLatency(us), 80933.10030876416
+[READ], 95thPercentileLatency(us), 293887
+[READ], 99thPercentileLatency(us), 478207
+[UPDATE], Operations, 37564
+[UPDATE], AverageLatency(us), 188312.7856458311
+[UPDATE], 95thPercentileLatency(us), 509439
+[UPDATE], 99thPercentileLatency(us), 801791
+
+FAILED OPERATIONS:
+[UPDATE-FAILED], Operations, 1019
+[UPDATE-FAILED], AverageLatency(us), 9733581.252208047
+[UPDATE-FAILED], MinLatency(us), 2019328
+[UPDATE-FAILED], MaxLatency(us), 10100735
+[UPDATE-FAILED], 95thPercentileLatency(us), 10010623
+[UPDATE-FAILED], 99thPercentileLatency(us), 10010623
+[READ], Return=SERVICE_UNAVAILABLE, 891
+[READ-FAILED], Operations, 891
+[READ-FAILED], AverageLatency(us), 9689714.35241302
+[READ-FAILED], MinLatency(us), 2447360
+[READ-FAILED], MaxLatency(us), 10125311
+[READ-FAILED], 95thPercentileLatency(us), 10010623
+[READ-FAILED], 99thPercentileLatency(us), 10018815
+[UPDATE], Return=SERVICE_UNAVAILABLE, 934
+[UPDATE], Return=ERROR, 85
+margosha: update usertable/user296590569830875225 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user296590569830875225": Request cancelled
+margosha: read usertable/user5163819767822329936 -> SERVICE_UNAVAILABLE: I/O error on GET request for "http://10.0.0.14:8080/tables/usertable/records/user5163819767822329936": Request cancelled
+margosha: read usertable/user7607908989562333414 -> SERVICE_UNAVAILABLE: I/O error on GET request for "http://10.0.0.14:8080/tables/usertable/records/user7607908989562333414": null
+margosha: read usertable/user8393955769381534607 -> SERVICE_UNAVAILABLE: I/O error on GET request for "http://10.0.0.14:8080/tables/usertable/records/user8393955769381534607": null
+margosha: update usertable/user8967550226783243149 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user8967550226783243149": null
+margosha: update usertable/user5448191396331226965 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user5448191396331226965": null
+margosha: update usertable/user3309367360263718407 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user3309367360263718407": Request cancelled
+margosha: read usertable/user2715040400764545302 -> SERVICE_UNAVAILABLE: I/O error on GET request for "http://10.0.0.14:8080/tables/usertable/records/user2715040400764545302": Request cancelled
+margosha: read usertable/user8295518294436833811 -> SERVICE_UNAVAILABLE: I/O error on GET request for "http://10.0.0.14:8080/tables/usertable/records/user8295518294436833811": null
+margosha: update usertable/user5691233176898186437 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user5691233176898186437": null
+Results: /home/ec2-user/results/20261203T121735Z-sustained/step1-r60

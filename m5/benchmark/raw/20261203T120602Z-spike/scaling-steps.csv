@@ -1,0 +1,4 @@
+time_utc,step,action,trace_id,reason
+2026-12-03T12:11:27.440168+00:00,start-nodes,scale-up,2ff1f85d51904542ad719488b93965f8,"the scale-up alarm fires, starting the nodes of shard-b"
+2026-12-03T12:16:27.559365+00:00,finish,scale-up,2ff1f85d51904542ad719488b93965f8,shard-b is in the ring and its records are copied
+2026-12-03T12:16:52.079536+00:00,finish,scale-up,2ff1f85d51904542ad719488b93965f8,shard-b is in the ring and its records are copied

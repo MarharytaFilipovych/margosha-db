@@ -1,0 +1,53 @@
+Still waiting for thread Thread-8 to complete. Workload status: true
+Still waiting for thread Thread-8 to complete. Workload status: true
+Still waiting for thread Thread-8 to complete. Workload status: true
+Still waiting for thread Thread-8 to complete. Workload status: true
+[OVERALL], RunTime(ms), 608125
+[OVERALL], Throughput(ops/sec), 53.063103802672146
+[TOTAL_GCS_G1_Young_Generation], Count, 112
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 368
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.06051387461459404
+[TOTAL_GCS_G1_Concurrent_GC], Count, 44
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 192
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.03157245632065776
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 156
+[TOTAL_GC_TIME], Time(ms), 560
+[TOTAL_GC_TIME_%], Time(%), 0.0920863309352518
+[READ], Operations, 15951
+[READ], AverageLatency(us), 52248.09102877563
+[READ], MinLatency(us), 2894
+[READ], MaxLatency(us), 1607679
+[READ], 95thPercentileLatency(us), 175487
+[READ], 99thPercentileLatency(us), 324607
+[READ], Return=OK, 15951
+[READ], Return=SERVICE_UNAVAILABLE, 218
+[UPDATE-FAILED], Operations, 265
+[UPDATE-FAILED], AverageLatency(us), 9171399.96981132
+[UPDATE-FAILED], MinLatency(us), 1367040
+[UPDATE-FAILED], MaxLatency(us), 10010623
+[UPDATE-FAILED], 95thPercentileLatency(us), 10002431
+[UPDATE-FAILED], 99thPercentileLatency(us), 10010623
+[CLEANUP], Operations, 16
+[CLEANUP], AverageLatency(us), 0.4375
+[CLEANUP], MinLatency(us), 0
+[CLEANUP], MaxLatency(us), 1
+[CLEANUP], 95thPercentileLatency(us), 1
+[CLEANUP], 99thPercentileLatency(us), 1
+[UPDATE], Operations, 15835
+[UPDATE], AverageLatency(us), 187953.8584149037
+[UPDATE], MinLatency(us), 9608
+[UPDATE], MaxLatency(us), 3448831
+[UPDATE], 95thPercentileLatency(us), 514559
+[UPDATE], 99thPercentileLatency(us), 1139711
+[UPDATE], Return=OK, 15835
+[UPDATE], Return=SERVICE_UNAVAILABLE, 244
+[UPDATE], Return=ERROR, 21
+[READ-FAILED], Operations, 218
+[READ-FAILED], AverageLatency(us), 9493485.211009175
+[READ-FAILED], MinLatency(us), 5599232
+[READ-FAILED], MaxLatency(us), 10010623
+[READ-FAILED], 95thPercentileLatency(us), 10002431
+[READ-FAILED], 99thPercentileLatency(us), 10010623

@@ -1,0 +1,37 @@
+Bench client in unlimited credit mode: its CPU is not held back, so its credits (37.386006316666666) are not checked.
+Results: /home/ec2-user/results/20261203T110040Z-gradual/step2-r30
+Version c95691d, N=3, W=2, R=2
+Binding: s3://margosha-artifacts-797089401427/releases/c95691d/margosha-ycsb-binding.jar, sha256 475db9b418920bc5
+Running workloada with 16 threads, target 30 ops/s, time limit 300 s...
+
+== run ==
+[OVERALL], RunTime(ms), 300494
+[OVERALL], Throughput(ops/sec), 29.8741405818419
+[READ], Operations, 4543
+[READ], AverageLatency(us), 45048.872331058774
+[READ], 95thPercentileLatency(us), 171519
+[READ], 99thPercentileLatency(us), 525311
+[UPDATE], Operations, 4400
+[UPDATE], AverageLatency(us), 202933.3281818182
+[UPDATE], 95thPercentileLatency(us), 1040383
+[UPDATE], 99thPercentileLatency(us), 1700863
+
+FAILED OPERATIONS:
+[UPDATE-FAILED], Operations, 34
+[UPDATE-FAILED], AverageLatency(us), 1537054.1176470588
+[UPDATE-FAILED], MinLatency(us), 1089536
+[UPDATE-FAILED], MaxLatency(us), 2117631
+[UPDATE-FAILED], 95thPercentileLatency(us), 1961983
+[UPDATE-FAILED], 99thPercentileLatency(us), 2117631
+[UPDATE], Return=SERVICE_UNAVAILABLE, 34
+margosha: update usertable/user9084551830696012331 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 13942 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user8368253655898067614 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 13910 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user3055753962836755650 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 13936 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user7532110067466544719 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 13941 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user847554328380855977 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 16897 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user5525305047327755954 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 19527 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user6504365205847931870 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 19528 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user619446800864996802 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 19526 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user6108863190618707102 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 20256 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+margosha: update usertable/user2014623600279993303 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Write 20543 was stored by the leader but not confirmed by 1 follower(s) in time; its outcome is unknown
+Results: /home/ec2-user/results/20261203T110040Z-gradual/step2-r30

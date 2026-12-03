@@ -1,0 +1,46 @@
+Bench client in unlimited credit mode: its CPU is not held back, so its credits (91.09107768333334) are not checked.
+Results: /home/ec2-user/results/20261203T134240Z-spike/step4-r80
+Version c95691d, N=3, W=2, R=2
+Binding: s3://margosha-artifacts-797089401427/releases/c95691d/margosha-ycsb-binding.jar, sha256 475db9b418920bc5
+Running workloada with 16 threads, target 80 ops/s, time limit 600 s...
+
+== run ==
+[OVERALL], RunTime(ms), 602842
+[OVERALL], Throughput(ops/sec), 51.76978379077768
+[READ], Operations, 15413
+[READ], AverageLatency(us), 82477.01615519366
+[READ], 95thPercentileLatency(us), 294655
+[READ], 99thPercentileLatency(us), 521215
+[UPDATE], Operations, 15420
+[UPDATE], AverageLatency(us), 272009.10946822306
+[UPDATE], 95thPercentileLatency(us), 736255
+[UPDATE], 99thPercentileLatency(us), 1433599
+
+FAILED OPERATIONS:
+[READ], Return=SERVICE_UNAVAILABLE, 182
+[UPDATE-FAILED], Operations, 194
+[UPDATE-FAILED], AverageLatency(us), 9487560.24742268
+[UPDATE-FAILED], MinLatency(us), 144384
+[UPDATE-FAILED], MaxLatency(us), 10084351
+[UPDATE-FAILED], 95thPercentileLatency(us), 10010623
+[UPDATE-FAILED], 99thPercentileLatency(us), 10027007
+[UPDATE], Return=SERVICE_UNAVAILABLE, 177
+[UPDATE], Return=NOT_FOUND, 1
+[UPDATE], Return=ERROR, 16
+[READ-FAILED], Operations, 182
+[READ-FAILED], AverageLatency(us), 9694489.318681318
+[READ-FAILED], MinLatency(us), 6914048
+[READ-FAILED], MaxLatency(us), 10084351
+[READ-FAILED], 95thPercentileLatency(us), 10010623
+[READ-FAILED], 99thPercentileLatency(us), 10084351
+margosha: update usertable/user4823213827832207648 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user7736854199387554730 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user8066302663192391526 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user4107165329590671610 -> ERROR: HTTP 500 INTERNAL_ERROR: Unexpected server error!
+margosha: update usertable/user201953379093371719 -> ERROR: HTTP 500 INTERNAL_ERROR: Unexpected server error!
+margosha: update usertable/user7666188335215661067 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user7666188335215661067": Request cancelled
+margosha: update usertable/user8684697424744634136 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user8684697424744634136": null
+margosha: update usertable/user7495305346477741515 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user7495305346477741515": Request cancelled
+margosha: update usertable/user1809122308498624172 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user1809122308498624172": Request cancelled
+margosha: update usertable/user3638728638274183865 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user3638728638274183865": null
+Results: /home/ec2-user/results/20261203T134240Z-spike/step4-r80

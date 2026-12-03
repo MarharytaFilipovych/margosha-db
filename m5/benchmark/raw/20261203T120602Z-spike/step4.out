@@ -1,0 +1,45 @@
+Bench client in unlimited credit mode: its CPU is not held back, so its credits (58.315699783333336) are not checked.
+Results: /home/ec2-user/results/20261203T120602Z-spike/step4-r80
+Version c95691d, N=3, W=2, R=2
+Binding: s3://margosha-artifacts-797089401427/releases/c95691d/margosha-ycsb-binding.jar, sha256 475db9b418920bc5
+Running workloada with 16 threads, target 80 ops/s, time limit 600 s...
+
+== run ==
+[OVERALL], RunTime(ms), 608125
+[OVERALL], Throughput(ops/sec), 53.063103802672146
+[READ], Operations, 15951
+[READ], AverageLatency(us), 52248.09102877563
+[READ], 95thPercentileLatency(us), 175487
+[READ], 99thPercentileLatency(us), 324607
+[UPDATE], Operations, 15835
+[UPDATE], AverageLatency(us), 187953.8584149037
+[UPDATE], 95thPercentileLatency(us), 514559
+[UPDATE], 99thPercentileLatency(us), 1139711
+
+FAILED OPERATIONS:
+[READ], Return=SERVICE_UNAVAILABLE, 218
+[UPDATE-FAILED], Operations, 265
+[UPDATE-FAILED], AverageLatency(us), 9171399.96981132
+[UPDATE-FAILED], MinLatency(us), 1367040
+[UPDATE-FAILED], MaxLatency(us), 10010623
+[UPDATE-FAILED], 95thPercentileLatency(us), 10002431
+[UPDATE-FAILED], 99thPercentileLatency(us), 10010623
+[UPDATE], Return=SERVICE_UNAVAILABLE, 244
+[UPDATE], Return=ERROR, 21
+[READ-FAILED], Operations, 218
+[READ-FAILED], AverageLatency(us), 9493485.211009175
+[READ-FAILED], MinLatency(us), 5599232
+[READ-FAILED], MaxLatency(us), 10010623
+[READ-FAILED], 95thPercentileLatency(us), 10002431
+[READ-FAILED], 99thPercentileLatency(us), 10010623
+margosha: update usertable/user6501654980553360242 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user3739568446029483794 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user2404017082507122036 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user7422455464713090602 -> SERVICE_UNAVAILABLE: HTTP 503 SHARD_UNAVAILABLE: Replica shard-a-1 of shard shard-a did not answer
+margosha: update usertable/user1387779196365277555 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user1387779196365277555": Request cancelled
+margosha: update usertable/user3134463380629000408 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user3134463380629000408": Request cancelled
+margosha: update usertable/user7802972864960835568 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user7802972864960835568": Request cancelled
+margosha: update usertable/user3010846036604133522 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user3010846036604133522": Request cancelled
+margosha: update usertable/user8137885786514922376 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user8137885786514922376": Request cancelled
+margosha: update usertable/user6317930743395063018 -> SERVICE_UNAVAILABLE: I/O error on PUT request for "http://10.0.0.14:8080/tables/usertable/records/user6317930743395063018": null
+Results: /home/ec2-user/results/20261203T120602Z-spike/step4-r80

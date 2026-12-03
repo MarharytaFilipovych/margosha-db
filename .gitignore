@@ -36,3 +36,5 @@ replay_pid*
 # Python caches
 __pycache__/
 *.pyc
+
+answer.json

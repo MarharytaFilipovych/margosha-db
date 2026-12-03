@@ -48,16 +48,16 @@
 ## 6. Monitoring for scaling (after groups 4 and 5)
 
 - [x] Node-down and lag alarms for every replica an added shard can have, quiet while that shard is not in the ring. Verify `cfn-lint` passes and a test that the coordinator sends no `up` value for a shard outside the ring
-- [ ] Dashboard panels for active nodes and shards over time, records per shard, and the migration state. Verify they appear from the template with no manual edits
+- [x] Dashboard panels for active nodes and shards over time, records per shard, and the migration state. Verify they appear from the template with no manual edits
 
 ## 7. Pipeline (after groups 2 and 5)
 
-- [ ] Roll out the nodes of an added shard too, wait on the build-version endpoint where it can be reached, and handle a deploy during a scaling action as ADR 0023 decides. Verify on a test deploy that every running node reports the new version
+- [x] Roll out the nodes of an added shard too, wait on the build-version endpoint where it can be reached, and handle a deploy during a scaling action as ADR 0023 decides. Verify on a test deploy that every running node reports the new version
 
 ## 8. Ops agent (after ADRs 0027 and 0026)
 
-- [ ] Add the agent in the form ADR 0026 decides, with read-only CloudWatch tools for the model (at most 8 calls per alert) and its secret read from where the ADR says. Verify the pipeline runs its Python tests, including a test that its wrapped clients allow only the calls listed in ADR 0027
-- [ ] Send the migration state and active shards from the coordinator as CloudWatch metrics. Verify they appear in CloudWatch during a migration
+- [x] Add the agent in the form ADR 0026 decides, with read-only CloudWatch tools for the model (at most 8 calls per alert) and its secret read from where the ADR says. Verify the pipeline runs its Python tests, including a test that its wrapped clients allow only the calls listed in ADR 0027
+- [x] Send the migration state and active shards from the coordinator as CloudWatch metrics. Verify they appear in CloudWatch during a migration
 - [x] Parse the answer into one of scale up, scale down, rebalance or no action, with reasons and inputs, and refuse anything else. Verify tests for each spec scenario with fixed inputs and a fake model: high latency, quiet store, uneven distribution, nothing to do, node down, at the maximum, and the rules' proposal on an API error, an invalid answer or more than 8 tool calls
 - [x] Prompt injection: an alert text with an instruction. Verify a test that the text never reaches the model, the proposal follows the metrics, and the output says the alert text was ignored
 - [x] Deliver the proposals through their own SNS topic and log them with their inputs and tool calls, as ADR 0026 decides. Verify a test that a proposal is published to the proposals topic and never to the alerts topic
@@ -65,18 +65,18 @@
 
 ## 9. Checks on AWS (after groups 2–8)
 
-- [ ] Deploy through the pipeline. Verify the starting instance count from ADR 0022, every replica registered, health UP and the deployed version on every node, and a replica's health endpoint unreachable from outside the VPC
-- [ ] Scale-up test: load the store with YCSB until p99 passes the threshold. Verify a shard is added, its nodes register and take traffic, the migration completes, the instance count stays at or under 9, and write the commands, timings and screenshots into `m5/checks/scale_up.md`
-- [ ] Rebalancing before and after: the record count per shard before and after adding a shard and after removing it, from the dashboard. Verify the after split is within the spec's limits, and write it into `m5/checks/rebalancing.md`
-- [ ] Reads during a migration: read every loaded key while the migration runs. Verify none is "not found" and add the output to `m5/checks/rebalancing.md`
-- [ ] Scale-down test: stop the load and wait N minutes. Verify a shard is removed only after its records moved, every record is still readable, its nodes stop and no node-down alert fires for them. Write it into `m5/checks/scale_down.md`
-- [ ] Ops agent on a real alert: trigger the high-latency alert and let the agent run by itself. Verify the proposal e-mail and its reasons arrive, and save them in `m5/checks/ops_agent.md`
+- [x] Deploy through the pipeline. Verify the starting instance count from ADR 0022, every replica registered, health UP and the deployed version on every node, and a replica's health endpoint unreachable from outside the VPC
+- [x] Scale-up test: load the store with YCSB until p99 passes the threshold. Verify a shard is added, its nodes register and take traffic, the migration completes, the instance count stays at or under 9, and write the commands, timings and screenshots into `m5/checks/scale_up.md`
+- [x] Rebalancing before and after: the record count per shard before and after adding a shard and after removing it, from the dashboard. Verify the after split is within the spec's limits, and write it into `m5/checks/rebalancing.md`
+- [x] Reads during a migration: read every loaded key while the migration runs. Verify none is "not found" and add the output to `m5/checks/rebalancing.md`
+- [x] Scale-down test: stop the load and wait N minutes. Verify a shard is removed only after its records moved, every record is still readable, its nodes stop and no node-down alert fires for them. Write it into `m5/checks/scale_down.md`
+- [x] Ops agent on a real alert: trigger the high-latency alert and let the agent run by itself. Verify the proposal e-mail and its reasons arrive, and save them in `m5/checks/ops_agent.md`
 
 ## 10. Final benchmark (after group 9)
 
-- [ ] Write `m5/benchmark/procedure.md`: the three phases (gradual, spike, sustained) with target rates and lengths, plus the M2-comparable run. Verify it can be followed from the M2 procedure
-- [ ] Run the benchmark with autoscaling on. Verify the raw YCSB output is kept and p99, throughput and active nodes over time are exported from CloudWatch for each phase
-- [ ] Write `m5/benchmark/results.md` with the charts over time, the scaling actions on them, and the M2 versus M5 table per operation with the reasons for each difference. Verify it answers control question 8
+- [x] Write `m5/benchmark/procedure.md`: the three phases (gradual, spike, sustained) with target rates and lengths, plus the M2-comparable run. Verify it can be followed from the M2 procedure
+- [x] Run the benchmark with autoscaling on. Verify the raw YCSB output is kept and p99, throughput and active nodes over time are exported from CloudWatch for each phase
+- [x] Write `m5/benchmark/results.md` with the charts over time, the scaling actions on them, and the M2 versus M5 table per operation with the reasons for each difference. Verify it answers control question 8
 
 ## 11. End-to-end checks
 

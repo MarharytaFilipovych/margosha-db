@@ -1,0 +1,20 @@
+Bench client in unlimited credit mode: its CPU is not held back, so its credits (89.7417796) are not checked.
+Results: /home/ec2-user/results/20261203T134240Z-spike/step3-r5
+Version c95691d, N=3, W=2, R=2
+Binding: s3://margosha-artifacts-797089401427/releases/c95691d/margosha-ycsb-binding.jar, sha256 475db9b418920bc5
+Running workloada with 5 threads, target 5 ops/s, time limit 300 s...
+
+== run ==
+[OVERALL], RunTime(ms), 300949
+[OVERALL], Throughput(ops/sec), 4.9709419203918275
+[READ], Operations, 777
+[READ], AverageLatency(us), 30532.409266409268
+[READ], 95thPercentileLatency(us), 69439
+[READ], 99thPercentileLatency(us), 591871
+[UPDATE], Operations, 719
+[UPDATE], AverageLatency(us), 42145.752433936024
+[UPDATE], 95thPercentileLatency(us), 124159
+[UPDATE], 99thPercentileLatency(us), 563711
+
+No failed operations.
+Results: /home/ec2-user/results/20261203T134240Z-spike/step3-r5

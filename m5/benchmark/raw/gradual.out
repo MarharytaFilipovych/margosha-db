@@ -1,0 +1,47 @@
+Phase gradual: 20:300,30:300,40:300,50:300,60:300,80:300, 16 threads. Results: /home/ec2-user/results/20261203T110040Z-gradual
+
+=== gradual step 1: 20 ops/s for 300 s, from 2026-12-03T11:00:40Z
+[OVERALL], Throughput(ops/sec), 19.898529137963134
+[READ], 99thPercentileLatency(us), 144511
+[UPDATE], 99thPercentileLatency(us), 248959
+No failed operations.
+
+=== gradual step 2: 30 ops/s for 300 s, from 2026-12-03T11:05:44Z
+[OVERALL], Throughput(ops/sec), 29.8741405818419
+[READ], 99thPercentileLatency(us), 525311
+[UPDATE], 99thPercentileLatency(us), 1700863
+FAILED OPERATIONS:
+
+=== gradual step 3: 40 ops/s for 300 s, from 2026-12-03T11:10:49Z
+[OVERALL], Throughput(ops/sec), 39.84500098205993
+[READ], 99thPercentileLatency(us), 349439
+[UPDATE], 99thPercentileLatency(us), 529407
+No failed operations.
+
+=== gradual step 4: 50 ops/s for 300 s, from 2026-12-03T11:15:53Z
+[OVERALL], Throughput(ops/sec), 49.82201665617747
+[READ], 99thPercentileLatency(us), 402431
+[UPDATE], 99thPercentileLatency(us), 733183
+No failed operations.
+
+=== gradual step 5: 60 ops/s for 300 s, from 2026-12-03T11:20:57Z
+[OVERALL], Throughput(ops/sec), 59.61880982105701
+[READ], 99thPercentileLatency(us), 388095
+[UPDATE], 99thPercentileLatency(us), 553471
+No failed operations.
+
+=== gradual step 6: 80 ops/s for 300 s, from 2026-12-03T11:26:03Z
+[OVERALL], Throughput(ops/sec), 68.03423114317285
+[READ], 99thPercentileLatency(us), 324607
+[UPDATE], 99thPercentileLatency(us), 446463
+FAILED OPERATIONS:
+
+Phase gradual done.
+step rate_ops_per_second seconds start_utc end_utc
+1 20 300 2026-12-03T11:00:40Z 2026-12-03T11:05:44Z
+2 30 300 2026-12-03T11:05:44Z 2026-12-03T11:10:49Z
+3 40 300 2026-12-03T11:10:49Z 2026-12-03T11:15:53Z
+4 50 300 2026-12-03T11:15:53Z 2026-12-03T11:20:57Z
+5 60 300 2026-12-03T11:20:57Z 2026-12-03T11:26:03Z
+6 80 300 2026-12-03T11:26:03Z 2026-12-03T11:31:09Z
+Results: /home/ec2-user/results/20261203T110040Z-gradual
