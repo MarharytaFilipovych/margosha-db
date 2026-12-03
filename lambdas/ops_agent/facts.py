@@ -33,6 +33,7 @@ KNOWN_ALARMS = {
     "shard-a-3-lag": "Follower shard-a-3 was more than 10 s behind its leader for 1 minute.",
     "shard-b-2-lag": "Follower shard-b-2 was more than 10 s behind its leader for 1 minute.",
     "shard-b-3-lag": "Follower shard-b-3 was more than 10 s behind its leader for 1 minute.",
+    "migration-stuck": "A migration has been running for 15 minutes.",
 }
 
 TEXT_IGNORED = "The alert's text was not the one from the template, so it was ignored."

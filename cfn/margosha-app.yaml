@@ -1281,6 +1281,24 @@ Resources:
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]
 
+  MigrationStuckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-migration-stuck"
+      AlarmDescription: A migration has been running for 15 minutes.
+      Namespace: MargoshaDB
+      MetricName: margosha.migration.running.value
+      Dimensions:
+        - { Name: role, Value: coordinator }
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 15
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
   ExtraShardsParameter:
     Type: AWS::SSM::Parameter
     Properties:

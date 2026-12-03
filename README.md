@@ -3,7 +3,7 @@
 A "light" version of a serverless key-value store like DynamoDB.
 
 - **Decisions:** [adr/](adr/)
-- **OpenSpec changes:** M1 [openspec/changes/archive/2026-10-24-setup-m1-infrastructure/](openspec/changes/archive/2026-10-24-setup-m1-infrastructure/), M2 [openspec/changes/archive/2026-10-30-setup-m2-sharding/](openspec/changes/archive/2026-10-30-setup-m2-sharding/), M3 [openspec/changes/archive/2026-11-03-setup-m3-durability/](openspec/changes/archive/2026-11-03-setup-m3-durability/), M4 [openspec/changes/archive/2026-11-22-setup-m4-operations/](openspec/changes/archive/2026-11-22-setup-m4-operations/)
+- **OpenSpec changes:** M1 [openspec/changes/archive/2026-10-24-setup-m1-infrastructure/](openspec/changes/archive/2026-10-24-setup-m1-infrastructure/), M2 [openspec/changes/archive/2026-10-30-setup-m2-sharding/](openspec/changes/archive/2026-10-30-setup-m2-sharding/), M3 [openspec/changes/archive/2026-11-03-setup-m3-durability/](openspec/changes/archive/2026-11-03-setup-m3-durability/), M4 [openspec/changes/archive/2026-11-22-setup-m4-operations/](openspec/changes/archive/2026-11-22-setup-m4-operations/), M5 [openspec/changes/setup-m5-production/](openspec/changes/setup-m5-production/)
 - **IaC templates (AWS CloudFormation):** [cfn/](cfn/)
 - **Application (Java 21, Maven):** [app/](app/)
 
@@ -27,3 +27,7 @@ milestone before.
   nodes go to a CloudWatch dashboard, and 17 alarms send an email when a node is down, answers are slow or fail, or a follower
   falls behind. Every request carries a trace ID across the nodes, every write gets a version (Last-Write-Wins), and an
   AI agent can use the store through an MCP server with four record operations.
+- **[Milestone 5: Production readiness](M5.md).** Autoscaling, rebalancing and an ops agent. The store starts with one
+  shard and adds a second one by itself when its p99 stays high, and removes it when the store is quiet. The records
+  that change owner move between the shards while the store keeps answering. An ops agent reads the metrics when an
+  alert fires and emails a proposal with its reasons, but never acts. Every node answers health and version endpoints.

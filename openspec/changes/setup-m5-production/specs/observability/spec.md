@@ -41,3 +41,17 @@ migration is running. It SHALL be defined as code in the repository.
 #### Scenario: Scaling visible on the dashboard
 - **WHEN** a shard is added by scaling and its records are moved
 - **THEN** the dashboard shows the number of active nodes going up, the migration running and then done, and the record count of each shard before and after
+
+## ADDED Requirements
+
+### Requirement: A migration that does not end is reported
+An alert SHALL fire when a migration has been running for 15 minutes, because while it runs no scaling happens and a
+deploy does not restart the nodes. It SHALL be sent like the other alerts.
+
+#### Scenario: Migration still running after 15 minutes
+- **WHEN** the coordinator reports a running migration in each of 15 minutes in a row
+- **THEN** the migration-stuck alert fires and an email is sent
+
+#### Scenario: Migration that ends in time
+- **WHEN** a migration ends within 15 minutes
+- **THEN** the migration-stuck alert does not fire
